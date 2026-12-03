@@ -1,0 +1,1002 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{question}[theorem]{Question}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\DD}{\mathcal{D}}
+\newcommand{\SSone}{\mathcal{S}_1}
+\newcommand{\AGP}{\mathrm{AGP}}
+\newcommand{\AGO}{\mathrm{AGO}}
+\newcommand{\ReP}{\mathrm{Re}}
+\newcommand{\ImP}{\mathrm{Im}}
+\newcommand{\us}{\_\penalty200\relax}
+\newcommand{\mdot}{.\penalty200\relax}
+\newcommand{\leandecl}[2]{\texttt{#1} (\texttt{\#L#2})}
+
+\title[Equality Locus of the Principal and Optimal Complex AGMs]{The Exact Equality Locus of the Principal and Optimal Complex Arithmetic-Geometric Means}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 30D05, 33E05; Secondary 40A05, 30C15}
+\keywords{Complex arithmetic-geometric mean, optimal AGM, principal square root, good AGM sequence, monotone cone, Cayley transform, first-crossing index}
+
+\begin{document}
+
+\begin{abstract}
+Let $\DD = \{(a, b) \in \C^2 : a \ne 0,\, b \ne 0,\, a \ne b,\, a \ne -b\}$ and let
+$H_+ = \{z \in \C : \ReP\, z > 0 \text{ or } (\ReP\, z = 0 \text{ and } \ImP\, z > 0)\}$
+be the strict principal square-root half-plane. Answering a 2021 MathOverflow question of
+Wane, we determine the exact subset of $\DD$ on which the principal complex
+arithmetic-geometric mean $\AGP(a, b)$ (selecting $b_{n+1}^{\mathrm{P}} \in H_+$ at every
+step) equals the optimal complex arithmetic-geometric mean $\AGO(a, b)$ of Gauss and Cox
+(selecting $b_{n+1}^{\mathrm{O}}$ with $|a_{n+1}^{\mathrm{O}} - b_{n+1}^{\mathrm{O}}| <
+|a_{n+1}^{\mathrm{O}} + b_{n+1}^{\mathrm{O}}|$, or equality together with
+$\ImP(b_{n+1}^{\mathrm{O}} / a_{n+1}^{\mathrm{O}}) > 0$). Without elliptic modular or
+theta functions, we prove that both iterations are universally good on $\DD$ and converge
+to nonzero limits, and that $\AGP(a, b) = \AGO(a, b)$ holds if and only if
+$b_n^{\mathrm{O}}(a, b) \in H_+$ for every $n \ge 1$. We then show that whenever
+$\ImP(b_1^{\mathrm{O}} / a_1^{\mathrm{O}}) \ne 0$, the set
+$\{k \ge 1 : |a_k^{\mathrm{O}}| \le |b_k^{\mathrm{O}}|\}$ is nonempty; letting $m(a, b)$
+be its minimum (with $m(a, b) = 0$ when $b_1^{\mathrm{O}} / a_1^{\mathrm{O}} \in (0, 1)$),
+the cumulative geometric-mean phases attain both global extrema at $1$ and $m(a, b) + 1$
+with span strictly below $\pi / 2$, giving
+$\AGP(a, b) = \AGO(a, b)$ if and only if $b_1^{\mathrm{O}}(a, b) \in H_+$ and
+$b_{m(a, b) + 1}^{\mathrm{O}}(a, b) \in H_+$. We further establish nonempty open failure
+strata of every crossing depth $K \ge 0$ (even with $\AGO(a, b) \in H_+$), the exact
+circle-orbit Lebesgue measure $\pi - |\beta_1 - \beta_{m+1}| \in (\pi / 2, \pi]$ with
+sharp endpoints, the exact geometry of the normalized slice $\SSone$ (including its
+hyperbolic boundary $y^2 = (x + 1)(3 x + 1)$ on $-3 \le \ReP\, b < -1$, corner
+$-3 \pm 4 i$, strict $m = 2$ departure at $-4 + 6 i$, and omission of every sector around
+$\R_{<0}$), all three examples from Wane's question, and the parallel theorem for
+Fungrim's tie-breaking convention. All results are formalized in Lean~4 over two Mathlib
+imports.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and problem statement}
+For real $a, b > 0$, the classical Gauss arithmetic-geometric mean recurrence
+$a_{n+1} = (a_n + b_n)/2$, $b_{n+1} = \sqrt{a_n b_n}$ converges quadratically to a positive
+limit linked to Legendre's complete elliptic integral of the first kind; see Borwein
+and Borwein~\cite[pp.~15--16]{BB87}, Brent and Zimmermann~\cite[Section~4.8.5]{BZ10},
+and Cox~\cite{Cox84}. Over the nondegenerate complex domain
+\begin{equation}\label{eq:domain}
+  \DD = \bigl\{(a, b) \in \C^2 : a \ne 0,\; b \ne 0,\; a \ne b,\; a \ne -b\bigr\},
+\end{equation}
+each step entails a binary choice of square root $b_{n+1}^2 = a_n b_n$. Following
+Cox~\cite[Section~2]{Cox84}, a pair $(a, b)$ of nonzero complex numbers represents the
+\emph{right choice} of sign for $b$ relative to $a$ if
+\begin{equation}\label{eq:right}
+  |a - b| < |a + b|, \qquad\text{or}\qquad
+  |a - b| = |a + b| \;\text{ and }\; \ImP\Bigl(\frac{b}{a}\Bigr) > 0,
+\end{equation}
+and a complex AGM sequence $\{(a_n, b_n)\}_{n \ge 0}$ (satisfying $(a_0, b_0) = (a, b)$,
+$a_{n+1} = (a_n + b_n)/2$, and $b_{n+1}^2 = a_n b_n$ for all $n \ge 0$) is \emph{good} if
+$(a_n, b_n)$ obeys~\eqref{eq:right} for all sufficiently large $n \ge 1$. Making the right
+choice at every step $n \ge 1$ defines the \emph{optimal} complex AGM sequence
+$\{(a_n^{\mathrm{O}}(a, b), b_n^{\mathrm{O}}(a, b))\}_{n \ge 0}$ and its limit $\AGO(a, b)$
+(called the \emph{simplest value} by Cox~\cite[p.~285]{Cox84}; see also Cremona and
+Thongjunthug~\cite[Section~2]{CT13} and Johansson~\cite{Joh19}). Whenever $a / b \notin (-\infty, 0]$, $\AGO(a, b)$ is analytic and satisfies the Gauss
+hypergeometric identity $\AGO(a, b) = (a + b) / \bigl(2\, {}_2F_1(\tfrac{1}{2},
+\tfrac{1}{2}; 1; ((a - b)/(a + b))^2)\bigr)$ (Fungrim entry \texttt{d6d836}~\cite{Joh19});
+moreover, on all of $\DD$ it obeys
+$\AGO(c a, c b) = c\, \AGO(a, b)$ for every $c \in \C \setminus \{0\}$.
+
+By contrast, computer algebra systems (such as the \texttt{principal} option in SageMath)
+also define the \emph{principal} complex AGM sequence
+$\{(a_n^{\mathrm{P}}(a, b), b_n^{\mathrm{P}}(a, b))\}_{n \ge 0}$ by choosing at every step
+the standard principal square root
+$b_{n+1}^{\mathrm{P}} = (a_n^{\mathrm{P}} b_n^{\mathrm{P}})^{1/2} =
+\exp\bigl(\tfrac{1}{2}\log(a_n^{\mathrm{P}} b_n^{\mathrm{P}})\bigr)$, where
+$\log z = \ln |z| + i \arg z$ with $\arg z \in (-\pi, \pi]$. For every
+$w \in \C \setminus \{0\}$, $w^{1/2}$ is the unique square root of $w$ in the strict
+principal half-plane
+\begin{equation}\label{eq:hplus}
+  H_+ = \bigl\{z \in \C : \ReP\, z > 0 \;\text{ or }\; (\ReP\, z = 0 \text{ and } \ImP\, z > 0)\bigr\}
+      = \bigl\{z \in \C \setminus \{0\} : \arg z \in (-\tfrac{\pi}{2}, \tfrac{\pi}{2}]\bigr\},
+\end{equation}
+with $0^{1/2} = 0$. Its common limit $\AGP(a, b)$ satisfies $\ReP\, \AGP(a, b) \ge 0$ and
+is not complex-homogeneous. In March 2021, Wane~\cite{Wan21a,Wan21b} posed the following
+problem.
+
+\begin{question}[{MathOverflow Question 386363~\cite{Wan21b}; see also~\cite{Wan21a}}]\label{q:mo}
+Determine the exact subset of $\DD$ on which $\AGP(a, b) = \AGO(a, b)$.
+\end{question}
+
+Both naive first guesses fail. Requiring $a, b \in H_+$ is strictly too strong: for
+instance $(i, -2 i) \in \DD$ has $-2 i \notin H_+$ yet $\AGP(i, -2 i) = \AGO(i, -2 i)$.
+Conversely, requiring $\AGO(a, b) \in H_+$, or even requiring
+$b_1^{\mathrm{O}}(a, b), \dots, b_K^{\mathrm{O}}(a, b) \in H_+$ together with
+$\AGO(a, b) \in H_+$ for any fixed $K \ge 0$, is strictly too weak: the optimal geometric
+means can stay in $H_+$ for $K$ steps, cross into $-H_+$ at step $K + 1$ alone, and
+immediately return to $\{\ReP > 0\}$ with $\ReP\, \AGO(a, b) > 0$, while the single branch
+flip at step $K + 1$ strictly lowers $|\AGP(a, b)|$ below $|\AGO(a, b)|$.
+
+\subsection{Summary of main results}
+For $(a, b) \in \DD$, define the \emph{first-crossing index}
+\begin{equation}\label{eq:mdef}
+  m(a, b) = \inf\bigl\{k \in \N : k \ge 1 \text{ and }
+    |a_k^{\mathrm{O}}(a, b)| \le |b_k^{\mathrm{O}}(a, b)|\bigr\},
+\end{equation}
+with the convention $\inf \emptyset = 0$ (which occurs precisely when the initial optimal
+ratio $z_1 = b_1^{\mathrm{O}}(a, b) / a_1^{\mathrm{O}}(a, b)$ lies in $(0, 1)$, giving
+$m(a, b) + 1 = 1$). Define the cumulative relative arithmetic and geometric phases
+$\alpha_k(a, b), \beta_k(a, b) \in \R$ ($k \ge 1$) by
+\begin{equation}\label{eq:phases}
+  \alpha_1 = 0, \qquad
+  \alpha_{k+1} = \alpha_k + \arg\Bigl(1 + \frac{b_k^{\mathrm{O}}}{a_k^{\mathrm{O}}}\Bigr),
+  \qquad
+  \beta_k = \alpha_k + \arg\Bigl(\frac{b_k^{\mathrm{O}}}{a_k^{\mathrm{O}}}\Bigr),
+\end{equation}
+so that $a_k^{\mathrm{O}} = |a_k^{\mathrm{O}}| e^{i(\arg a_1^{\mathrm{O}} + \alpha_k)}$
+and $b_k^{\mathrm{O}} = |b_k^{\mathrm{O}}| e^{i(\arg a_1^{\mathrm{O}} + \beta_k)}$ for all
+$k \ge 1$ (\leandecl{firstCrossing}{137}, \leandecl{agoRelArgA}{142},
+\leandecl{agoRelArgB}{150}).
+
+\begin{theorem}[Universal goodness and convergence]\label{thm:conv}
+Let $(a, b) \in \DD$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item Every good AGM sequence $\{(a_n, b_n)\}_{n \ge 0}$ starting from $(a, b)$ satisfies
+  $(a_n, b_n) \in \DD$ for all $n \ge 0$ and converges geometrically to a unique nonzero
+  limit $L \in \C \setminus \{0\}$ \textup{(\leandecl{good\us agm\us converges}{882})}.
+\item Both $\{(a_n^{\mathrm{O}}(a, b), b_n^{\mathrm{O}}(a, b))\}_{n \ge 0}$ and
+  $\{(a_n^{\mathrm{P}}(a, b), b_n^{\mathrm{P}}(a, b))\}_{n \ge 0}$ are good AGM sequences
+  and converge to nonzero limits $\AGO(a, b) \ne 0$ and $\AGP(a, b) \ne 0$. Moreover,
+  $\AGP(a, b) = \AGP(b, a)$, $\AGO(a, b) = \AGO(b, a)$, and
+  $\AGO(c a, c b) = c\, \AGO(a, b)$ for all $c \in \C \setminus \{0\}$
+  \textup{(\leandecl{ago\us isGood\us and\us converges}{998},
+  \leandecl{agp\us isGood\us and\us converges}{1008}, \leandecl{ago\us mul\us left}{1282},
+  \leandecl{agp\us and\us ago\us symm}{1310})}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Strict modulus dominance and sign-history injectivity]\label{thm:dom}
+Let $(a, b) \in \DD$ and let $\{(a_n, b_n)\}_{n \ge 0}$ be any good AGM sequence starting
+from $(a, b)$ with limit $L$. Then $|L| \le |\AGO(a, b)|$, and if $|L| = |\AGO(a, b)|$,
+then either $(a_n, b_n) = (a_n^{\mathrm{O}}(a, b), b_n^{\mathrm{O}}(a, b))$ for all
+$n \ge 0$ or $L \ne \AGO(a, b)$---the latter occurring solely when $b_1 = -b_1^{\mathrm{O}}$
+on the tie locus $|a_1^{\mathrm{O}} - b_1^{\mathrm{O}}| =
+|a_1^{\mathrm{O}} + b_1^{\mathrm{O}}|$ with right choices for all $n \ge 2$
+\textup{(\leandecl{ago\us modulus\us dominance}{1775})}. In particular:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $L = \AGO(a, b)$ if and only if
+  $(a_n, b_n) = (a_n^{\mathrm{O}}(a, b), b_n^{\mathrm{O}}(a, b))$ for every $n \ge 0$
+  \textup{(\leandecl{good\us limit\us eq\us ago\us iff}{2003})}.
+\item $\AGP(a, b) = \AGO(a, b)$ if and only if $b_n^{\mathrm{O}}(a, b) \in H_+$ for every
+  $n \ge 1$ \textup{(\leandecl{agp\us eq\us ago\us iff\us forall\us step}{2018})}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Universal finite first-crossing and two-index phase extrema]\label{thm:phase}
+Let $(a, b) \in \DD$ and put $z_1 = b_1^{\mathrm{O}}(a, b) / a_1^{\mathrm{O}}(a, b) \in
+H_+ \setminus \{1\}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item If $\ImP\, z_1 \ne 0$, then
+  $\{k \ge 1 : |a_k^{\mathrm{O}}(a, b)| \le |b_k^{\mathrm{O}}(a, b)|\}$ is nonempty, so
+  $m = m(a, b) \ge 1$ obeys $|a_m^{\mathrm{O}}| \le |b_m^{\mathrm{O}}|$ and
+  $|b_j^{\mathrm{O}}| < |a_j^{\mathrm{O}}|$ for all $1 \le j < m$
+  \textup{(\leandecl{firstCrossing\us nonempty}{2198})}.
+\item If $\ImP\, z_1 > 0$, then $0 < \beta_{m+1} < \beta_1 \le \pi / 2$,
+  $\beta_{j+1} < \beta_j$ for all $1 \le j \le m$, and
+  $\beta_{m+1} \le \beta_k \le \beta_m$ for all $k \ge m + 1$.
+\item If $\ImP\, z_1 < 0$, then $-\pi / 2 < \beta_1 < \beta_{m+1} < 0$,
+  $\beta_j < \beta_{j+1}$ for all $1 \le j \le m$, and
+  $\beta_m \le \beta_k \le \beta_{m+1}$ for all $k \ge m + 1$.
+\item If $\ImP\, z_1 = 0$, then $\beta_k = 0$ for all $k \ge 1$.
+\end{enumerate}
+In all cases \textup{(\leandecl{phase\us extrema\us at\us one\us and\us firstCrossing\us succ}{2605})},
+for every $k \ge 1$,
+\begin{equation}\label{eq:span}
+  \min(\beta_1, \beta_{m+1}) \le \beta_k \le \max(\beta_1, \beta_{m+1}), \qquad
+  |\beta_1 - \beta_{m+1}| < \frac{\pi}{2}.
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Exact two-index characterization of $\{\AGP = \AGO\}$]\label{thm:main}
+For every $(a, b) \in \DD$, with $m(a, b)$ defined by~\eqref{eq:mdef}
+\textup{(\leandecl{mathoverflow\us 386363}{2953})},
+\begin{equation}\label{eq:main}
+  \AGP(a, b) = \AGO(a, b) \iff
+  b_1^{\mathrm{O}}(a, b) \in H_+ \;\text{ and }\;
+  b_{m(a, b) + 1}^{\mathrm{O}}(a, b) \in H_+.
+\end{equation}
+In particular:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item Whenever $|a + b| \le 2\sqrt{|a||b|}$, we have $m(a, b) = 1$ and
+  $\AGP(a, b) = \AGO(a, b) \iff b_1^{\mathrm{O}}(a, b) \in H_+ \text{ and }
+  b_2^{\mathrm{O}}(a, b) \in H_+$ \textup{(\leandecl{agp\us eq\us ago\us iff\us two\us step}{3000})}.
+\item Every $(a, b) \in \DD \cap (H_+ \times H_+)$ satisfies $\AGP(a, b) = \AGO(a, b)$,
+  and this inclusion is strict, as witnessed by $(i, -2 i) \in \DD$ with $-2 i \notin H_+$
+  and $\AGP(i, -2 i) = \AGO(i, -2 i)$
+  \textup{(\leandecl{agp\us eq\us ago\us of\us both\us inPrincipalHalfPlane}{3051})}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Unbounded-depth open stratification]\label{thm:strata}
+For every integer $K \ge 0$, there exists a nonempty open set $U \subseteq \C^2$ with
+$U \subseteq \DD$ such that every $(a, b) \in U$ satisfies:
+\textup{(1)} $b_n^{\mathrm{O}}(a, b) \in H_+$ for all $1 \le n \le K$;
+\textup{(2)} $\AGO(a, b) \in H_+$;
+\textup{(3)} $b_{K+1}^{\mathrm{O}}(a, b) \notin H_+$, hence $\AGP(a, b) \ne \AGO(a, b)$;
+and \textup{(4)} $m(a, b) = K$ if $K \ge 1$
+\textup{(\leandecl{exists\us open\us stratum\us every\us step}{3472})}. Thus no fixed finite prefix
+of iterates, even together with $\AGO(a, b) \in H_+$, suffices to certify
+$\AGP(a, b) = \AGO(a, b)$.
+\end{theorem}
+
+\begin{theorem}[Exact circle-orbit measure and sharp bounds]\label{thm:orbit}
+For every $(a, b) \in \DD$, let
+$\Delta(a, b) = |\beta_1(a, b) - \beta_{m(a, b) + 1}(a, b)|$. Then
+$\pi / 2 < \pi - \Delta(a, b) \le \pi$, and the one-dimensional Lebesgue measure of the
+angular equality set satisfies \textup{(\leandecl{circle\us orbit\us measure\us eq}{3937})}
+\begin{equation}\label{eq:orbit}
+  \lambda\bigl(\bigl\{\theta \in (-\pi, \pi] :
+    \AGP(e^{i\theta} a, e^{i\theta} b) = \AGO(e^{i\theta} a, e^{i\theta} b)\bigr\}\bigr)
+  = \pi - \Delta(a, b).
+\end{equation}
+Both endpoints are sharp: $(1, 2) \in \DD$ attains measure $\pi$, and for every
+$\varepsilon > 0$ there exists $(a, b) \in \DD$ with angular equality measure strictly
+below $\pi / 2 + \varepsilon$
+\textup{(\leandecl{circle\us orbit\us measure\us sharp\us bounds}{4089})}.
+\end{theorem}
+
+\begin{theorem}[Exact geometry of the normalized slice $\SSone$ and examples]\label{thm:slice}
+Let $\SSone = \{b \in \C \setminus \{0, 1, -1\} : \AGP(1, b) = \AGO(1, b)\}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item Every $b \in \C \setminus \{0, 1, -1\}$ with $\ReP\, b \ge -1$ lies in $\SSone$. In
+  particular, $\{b \in \C \setminus \{0, 1, -1\} : |b| \le 1\} \subseteq \SSone$, while
+  $-r \notin \SSone$ for every real $r > 1$
+  \textup{(\leandecl{slice\us one\us of\us re\us ge\us neg\us one}{4206},
+  \leandecl{slice\us one\us closed\us unit\us disk\us sharp}{4261})}.
+\item For all $x \in [-3, -1)$ and $y \in \R$
+  \textup{(\leandecl{slice\us one\us hyperbola\us iff}{4440})},
+  \begin{equation}\label{eq:hyp}
+    x + i y \in \SSone \iff y^2 > (x + 1)(3 x + 1) \;\text{ or }\;
+    \bigl(y > 0 \text{ and } y^2 = (x + 1)(3 x + 1)\bigr).
+  \end{equation}
+\item At $x = -3$, $-3 + 4 i \in \SSone$ and $-3 - 4 i \notin \SSone$. At $b = -4 + 6 i$,
+  we have $6^2 = 36 > 33 = (-4 + 1)(3(-4) + 1)$ and
+  $b_1^{\mathrm{O}}(1, b), b_2^{\mathrm{O}}(1, b) \in H_+$, yet $m(1, b) = 2$ and
+  $b_3^{\mathrm{O}}(1, b) \notin H_+$, so $-4 + 6 i \notin \SSone$
+  \textup{(\leandecl{slice\us one\us corner\us and\us departure}{4683})}.
+\item For every slope $M > 0$, there exists $X_0 < -3$ such that $x + i y \notin \SSone$
+  whenever $x \le X_0$ and $|y| \le M (-x)$ \textup{(\leandecl{slice\us one\us no\us sector}{4770})}.
+\item The three examples of~\cite{Wan21b} hold \textup{(\leandecl{wane\us examples}{4988})}:
+  $\AGP(2 + 3 i, 1 + i) = \AGO(2 + 3 i, 1 + i)$, $\AGP(1, -2 - i) \ne \AGO(1, -2 - i)$,
+  and for $a = -\tfrac{95}{100} - \tfrac{65}{100} i$,
+  $b = \tfrac{683}{1000} + \tfrac{747}{1000} i$, one has $\AGP(a, b) \ne \AGO(a, b)$ while
+  $a\, \AGP(1, b / a) = \AGO(a, b)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[{Fungrim entry \texttt{a2b0f9} tie-break~\cite{Joh19}}]\label{thm:fungrim}
+Let $(a, b) \in \DD$, and define the sequence $\{(a_n^{\mathrm{FG}}(a, b), b_n^{\mathrm{FG}}(a, b))\}_{n \ge 0}$ from
+$(a_0^{\mathrm{FG}}, b_0^{\mathrm{FG}}) = (a, b)$ by $x = (a_n^{\mathrm{FG}} +
+b_n^{\mathrm{FG}})/2$, $y = (a_n^{\mathrm{FG}} b_n^{\mathrm{FG}})^{1/2}$, and
+$b_{n+1}^{\mathrm{FG}} = y$ if $y = 0$ or $\ReP(x / y) \ge 0$ and
+$b_{n+1}^{\mathrm{FG}} = -y$ otherwise, and let $m^{\mathrm{FG}}(a, b)$ denote
+$\inf\{k \ge 1 : |a_k^{\mathrm{FG}}| \le |b_k^{\mathrm{FG}}|\}$
+\textup{(}with $\inf \emptyset = 0$\textup{)}. This sequence
+converges to $\AGO^{\mathrm{FG}}(a, b) \ne 0$, agrees with
+$(a_n^{\mathrm{O}}(a, b), b_n^{\mathrm{O}}(a, b))$ whenever $a \ne r b$ for all $r < 0$,
+and obeys \textup{(\leandecl{fungrim\us agp\us eq\us ago\us iff}{5060})}
+\begin{equation}\label{eq:fungrim}
+  \AGP(a, b) = \AGO^{\mathrm{FG}}(a, b) \iff
+  b_1^{\mathrm{FG}}(a, b) \in H_+ \;\text{ and }\;
+  b_{m^{\mathrm{FG}}(a, b) + 1}^{\mathrm{FG}}(a, b) \in H_+.
+\end{equation}
+\end{theorem}
+
+\begin{remark}
+In contrast to Cox's classical treatment~\cite[Sections~2--3]{Cox84}, every theorem above
+is proved directly from complex geometry and dynamical invariants of the AGM iteration,
+without elliptic modular functions or theta-function uniformization: Theorem~\ref{thm:dom}
+uses a three-dimensional positively $1$-homogeneous monotone cone operator, universal
+goodness of $\AGP$ in Theorem~\ref{thm:conv} uses the superlinear Lyapunov recurrence
+$M_{n+1} \ge 2\sqrt{M_n}$ on $M_n = |b_n^{\mathrm{P}}| / (-\ReP\, a_n^{\mathrm{P}})$, and
+finiteness of $m(a, b)$ in Theorem~\ref{thm:phase} uses slope doubling of the Cayley
+transform $u_k = (1 - z_k^{1/2}) / (1 + z_k^{1/2})$.
+\end{remark}
+
+\section{Geometry of the Principal Half-Plane and Single-Step Identities}\label{sec:prelim}
+
+We collect the basic properties of $H_+$, principal and optimal square roots, and single
+AGM steps used throughout the paper.
+
+\begin{lemma}[Half-plane, square roots, and nondegeneracy]\label{lem:basic}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $H_+$ is a convex cone closed under addition and positive real scaling,
+  $\C \setminus \{0\} = H_+ \sqcup (-H_+)$ is a disjoint partition, and $z \in H_+$ if and
+  only if $z \ne 0$ and $\arg z \in (-\pi / 2, \pi / 2]$.
+\item For every $z \in \C \setminus \{0\}$, $w = z^{1/2}$ is the unique solution to
+  $w^2 = z$ with $w \in H_+$; it obeys $|w| = \sqrt{|z|}$, $\arg w = (\arg z)/2$, and
+  $\ReP\, w > 0$ for $z \in \C \setminus (-\infty, 0]$, and $z \mapsto z^{1/2}$ is
+  continuous on $\C \setminus (-\infty, 0]$.
+\item For $a, b \in \C \setminus \{0\}$, $|a - b| < |a + b| \iff \ReP(a \overline{b}) > 0
+  \iff \ReP(b / a) > 0$, and $|a - b| = |a + b| \iff \ReP(a \overline{b}) = 0 \iff
+  \ReP(b / a) = 0$. Hence $(a, b)$ obeys~\eqref{eq:right} if and only if $b / a \in H_+$.
+\item For $a, p \in \C \setminus \{0\}$, there is a unique $w = \mathrm{optSqrt}(a, p)$
+  with $w^2 = p$ such that $(a, w)$ obeys~\eqref{eq:right}; explicitly
+  $\mathrm{optSqrt}(a, p) = a (p / a^2)^{1/2}$, and $\mathrm{optSqrt}(a, p) \in H_+$ if and
+  only if $(a, p^{1/2})$ obeys~\eqref{eq:right}.
+\item If $(a, b) \in \DD$, $a' = (a + b)/2$, and $(b')^2 = a b$, then $(a', b') \in \DD$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Items~(1)--(2) follow from $z^{1/2} = \sqrt{|z|} e^{i(\arg z)/2}$, $\arg z \in (-\pi, \pi]$,
+and continuity of $\log$ on $\C \setminus (-\infty, 0]$. Item~(3) follows from
+$|a + b|^2 - |a - b|^2 = 4\, \ReP(a \overline{b})$ and $b / a = b \overline{a} / |a|^2$.
+For~(4), $u = a (p / a^2)^{1/2}$ satisfies $u^2 = p$ and $u / a = (p / a^2)^{1/2} \in H_+$,
+while $(-u)/a \in -H_+$, giving existence and uniqueness; moreover
+$\mathrm{optSqrt}(a, p) = p^{1/2} \in H_+$ when $(a, p^{1/2})$ obeys~\eqref{eq:right} and
+$-p^{1/2} \in -H_+$ otherwise. For~(5), $a' \ne 0$ as $a \ne -b$, $b' \ne 0$ as
+$a b \ne 0$, and $(a' - b')(a' + b') = ((a - b)/2)^2 \ne 0$ as $a \ne b$.
+\end{proof}
+
+\begin{lemma}[Half-plane preservation and real-part lower bound]\label{lem:preserve}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item If $u, v \in \C$ satisfy $\ReP\, u > 0$, $\ReP\, v > 0$, and $w^2 = u v$ with
+  $\ReP\, w \ge 0$, then $\ReP\, w \ge \min(\ReP\, u, \ReP\, v)$.
+\item If $u, v \in H_+$, then $a' = (u + v)/2 \in H_+$, $w = (u v)^{1/2} \in H_+$, and
+  $|a' - w| < |a' + w|$. If also $\ReP\, u > 0$ and $\ReP\, v > 0$, then $\ReP\, a' > 0$
+  and $\ReP\, w > 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), $w^2 = u v$ gives
+$2(\ReP\, w)^2 = |u||v| + (\ReP\, u\, \ReP\, v - \ImP\, u\, \ImP\, v)$; by Cauchy--Schwarz,
+$|u||v| \ge \ReP\, u\, \ReP\, v + \ImP\, u\, \ImP\, v$, so
+$(\ReP\, w)^2 \ge \ReP\, u\, \ReP\, v \ge \min(\ReP\, u, \ReP\, v)^2$.
+
+For~(2), $a', w \in H_+$ by Lemma~\ref{lem:basic}(1)--(2). If $\ReP\, u = \ReP\, v = 0$,
+write $u = i s$, $v = i t$ with $s, t > 0$; then $a' = i(s + t)/2$ and
+$w = (-s t)^{1/2} = i\sqrt{s t}$, so $\ReP(a' \overline{w}) = \tfrac{1}{2}(s + t)\sqrt{s t}
+> 0$. Otherwise at least one of $u, v$ has positive real part, so
+$\arg u, \arg v \in (-\pi/2, \pi/2]$ satisfy $\arg u + \arg v \in (-\pi, \pi)$ and
+$|\arg u - \arg v| < \pi$. Hence $\arg w = (\arg u + \arg v)/2$ (with $|\arg w| < \pi / 2$
+when $\ReP\, u, \ReP\, v > 0$), and polar expansion gives
+\[
+  \ReP(a' \overline{w}) = \frac{|u| + |v|}{2}\, |w|
+    \cos\Bigl(\frac{\arg u - \arg v}{2}\Bigr) > 0,
+\]
+yielding $|a' - w| < |a' + w|$ by Lemma~\ref{lem:basic}(3).
+\end{proof}
+
+\begin{lemma}[Normalized right-choice ratio step]\label{lem:ratio}
+Suppose $a, b \in \C \setminus \{0\}$ obey~\eqref{eq:right}, and let $a' = (a + b)/2$ and
+$(b')^2 = a b$ with $(a', b')$ also obeying~\eqref{eq:right}. Put $z = b / a \in H_+$ and
+$w = z^{1/2}$. Then $\ReP\, w > 0$, $1 + z \ne 0$, $a' = a(1 + z)/2$, $b' = a w$, and the
+next ratio $z' = b' / a' = 2 w / (1 + z)$ obeys
+\begin{equation}\label{eq:ratio}
+  \ReP\, z' = \frac{2\, \ReP\, w\, (1 + |z|)}{|1 + z|^2} > 0, \qquad
+  \ImP\, z' = \frac{2\, \ImP\, w\, (1 - |z|)}{|1 + z|^2}.
+\end{equation}
+In particular, no right-choice step after the first lies on the tie locus $\ReP\, z' = 0$,
+and since $\ImP\, z = 2\, \ReP\, w\, \ImP\, w$, $\ImP\, w$ has the same sign as $\ImP\, z$.
+\end{lemma}
+
+\begin{proof}
+Since $z \in H_+$, $\arg w = (\arg z)/2 \in (-\pi/4, \pi/4]$, so $\ReP\, w > 0$ and
+$1 + z = 1 + w^2 \ne 0$ (as $w \ne \pm i$), giving $a' = a(1 + z)/2 \ne 0$. Expanding
+\[
+  2 w (1 + \overline{w}^2) = 2 w + 2 |w|^2 \overline{w}
+  = 2\, \ReP\, w\, (1 + |w|^2) + 2 i\, \ImP\, w\, (1 - |w|^2)
+\]
+with $|w|^2 = |z|$ shows that $\tilde{b} = a w$ satisfies $\tilde{b}^2 = a b$ and
+$\ReP(\tilde{b} / a') = \ReP(2 w / (1 + w^2)) > 0$. Uniqueness in Lemma~\ref{lem:basic}(4)
+yields $b' = a w$, and~\eqref{eq:ratio} follows.
+\end{proof}
+
+\section{Universal Goodness and Convergence}\label{sec:conv}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conv}]
+Fix $(a, b) \in \DD$.
+
+\emph{Part~\textup{(1)}.} Let $\{(a_n, b_n)\}_{n \ge 0}$ be a good AGM sequence starting
+from $(a, b)$, obeying~\eqref{eq:right} for all $n \ge N$ ($N \ge 1$). Iterating
+Lemma~\ref{lem:basic}(5) gives $(a_n, b_n) \in \DD$ for all $n \ge 0$. For $n \ge N$,
+$|a_{n+1} - b_{n+1}| \le |a_{n+1} + b_{n+1}|$ and
+$|a_{n+1} - b_{n+1}|\, |a_{n+1} + b_{n+1}| = |a_{n+1}^2 - b_{n+1}^2| = |a_n - b_n|^2 / 4$,
+whence $|a_{n+1} - b_{n+1}| \le \tfrac{1}{2}|a_n - b_n|$. By induction,
+$|a_{N+k} - b_{N+k}| \le 2^{-k}|a_N - b_N|$ and
+$|a_{N+k+1} - a_{N+k}| \le 2^{-k-1}|a_N - b_N|$ for all $k \ge 0$, so $\{a_n\}$ and
+$\{b_n\}$ converge geometrically to a common limit $L \in \C$.
+
+To prove $L \ne 0$, set $u_k = a_{N+1+k} / a_N$ and $v_k = b_{N+1+k} / a_N$. By
+Lemma~\ref{lem:ratio} at step $N$, $u_0 = (1 + b_N / a_N)/2$ obeys $\ReP\, u_0 \ge 1/2 > 0$
+and $v_0 = (b_N / a_N)^{1/2}$ obeys $\ReP\, v_0 > 0$. Set
+$c = \min(\ReP\, u_0, \ReP\, v_0) > 0$. If $\ReP\, u_k, \ReP\, v_k \ge c$, then
+$\ReP\, u_{k+1} = (\ReP\, u_k + \ReP\, v_k)/2 \ge c$, while Lemmas~\ref{lem:preserve}(2)
+and~\ref{lem:basic}(4) identify $v_{k+1} = (u_k v_k)^{1/2}$ with $\ReP\, v_{k+1} > 0$, so
+Lemma~\ref{lem:preserve}(1) yields $\ReP\, v_{k+1} \ge \min(\ReP\, u_k, \ReP\, v_k) \ge c$.
+Letting $k \to \infty$ gives $\ReP(L / a_N) \ge c > 0$, hence $L \ne 0$.
+
+\emph{Part~\textup{(2)}.} By Lemma~\ref{lem:basic}(4)--(5),
+$\{(a_n^{\mathrm{O}}, b_n^{\mathrm{O}})\}$ obeys~\eqref{eq:right} for every $n \ge 1$, so
+it is good and converges to $\AGO(a, b) \ne 0$ by Part~(1). For $c \in \C \setminus \{0\}$,
+$\mathrm{optSqrt}(c x, c^2 p) = c\, \mathrm{optSqrt}(x, p)$ implies
+$(a_n^{\mathrm{O}}(c a, c b), b_n^{\mathrm{O}}(c a, c b)) =
+(c a_n^{\mathrm{O}}(a, b), c b_n^{\mathrm{O}}(a, b))$ for all $n$ and thus
+$\AGO(c a, c b) = c\, \AGO(a, b)$. Symmetry of $\AGP$ and $\AGO$ holds because step~$1$ is
+symmetric in $(a, b)$.
+
+It remains to show that $(a_n, b_n) = (a_n^{\mathrm{P}}(a, b), b_n^{\mathrm{P}}(a, b))$ is
+good for every $(a, b) \in \DD$. We have $(a_n, b_n) \in \DD$ for all $n \ge 0$ and
+$b_n \in H_+$ (so $\ReP\, b_n \ge 0$) for all $n \ge 1$. If $a_m \in H_+$ for some
+$m \ge 1$, iterating Lemma~\ref{lem:preserve}(2) shows that $a_{m+k} \in H_+$ for all
+$k \ge 0$ and $(a_{m+k}, b_{m+k})$ obeys~\eqref{eq:right} for all $k \ge 1$.
+
+Suppose instead that $a_n \notin H_+$ for every $n \ge 1$ (which occurs along a
+real-codimension-$1$ locus converging to $i\R \setminus \{0\}$). Certainly
+$\ReP\, a_n \le 0$. If $\ReP\, a_n = 0$ for some $n \ge 1$, then
+$\ReP\, a_{n+1} = (\ReP\, b_n)/2 \le 0$ forces $\ReP\, b_n = 0$; hence $\ImP\, a_n < 0$
+and $\ImP\, b_n > 0$, so $a_n b_n = (-\ImP\, a_n)(\ImP\, b_n) > 0$,
+$b_{n+1} = \sqrt{a_n b_n} > 0$, and $\ReP\, a_{n+2} = b_{n+1}/2 > 0$, contradicting
+$a_{n+2} \notin H_+$. Thus $e_n := -\ReP\, a_n > 0$ for every $n \ge 1$. From
+$\ReP\, a_{n+1} = (-e_n + \ReP\, b_n)/2 < 0$ and $\ReP\, b_n \ge 0$,
+\begin{equation}\label{eq:en}
+  0 \le \ReP\, b_n < e_n, \qquad 0 < e_{n+1} \le \frac{e_n}{2} \qquad (n \ge 1).
+\end{equation}
+Set $M_n := |b_n| / e_n > 0$. Since $|a_n| \ge e_n$, we have
+$|b_{n+1}| = \sqrt{|a_n||b_n|} \ge e_n \sqrt{M_n}$, and dividing by $e_{n+1} \le e_n / 2$
+gives $M_{n+1} \ge 2\sqrt{M_n}$, i.e., $\ln(M_{n+1}/4) \ge \tfrac{1}{2}\ln(M_n/4)$. Thus
+$\ln(M_{1+k}/4) \ge 2^{-k}\ln(M_1/4) \to 0$, so there exists $N_0 \ge 1$ such that
+$M_n > 3$ for all $n \ge N_0$. Since $|b_n|^2 > 9 e_n^2$, $0 \le \ReP\, b_n < e_n$, and
+$(28/10)^2 = 7.84 < 8$, we obtain
+\begin{equation}\label{eq:imbn}
+  |\ImP\, b_n| > \frac{28}{10}\, e_n \qquad (n \ge N_0).
+\end{equation}
+When $n \ge 1$ obeys $(\ImP\, a_n)(\ImP\, b_n) \le 0$, we expand $b_{n+1}^2 = a_n b_n$ as
+$2(\ReP\, b_{n+1})^2 = |a_n||b_n| + \ReP\, a_n\, \ReP\, b_n - \ImP\, a_n\, \ImP\, b_n$;
+using $|a_n||b_n| \ge |\ImP\, a_n||\ImP\, b_n| = -\ImP\, a_n\, \ImP\, b_n$ together with
+$\ReP\, b_{n+1} < e_{n+1} \le e_n / 2$ and $\ReP\, a_n\, \ReP\, b_n > -e_n^2$ yields
+\begin{equation}\label{eq:oppsign}
+  2 |\ImP\, a_n||\ImP\, b_n| < 2\Bigl(\frac{e_n}{2}\Bigr)^2 + e_n^2 = \frac{3}{2}\, e_n^2,
+  \qquad |\ImP\, a_n||\ImP\, b_n| < \frac{3}{4}\, e_n^2.
+\end{equation}
+Now let $m \ge N_0$. If $(\ImP\, a_m)(\ImP\, b_m) > 0$, then
+$|\ImP\, a_{m+1}| \ge \tfrac{1}{2}|\ImP\, b_m| > \tfrac{14}{10} e_m \ge
+\tfrac{28}{10} e_{m+1} > \tfrac{5}{2} e_{m+1}$. If $(\ImP\, a_m)(\ImP\, b_m) \le 0$,
+then~\eqref{eq:imbn} and~\eqref{eq:oppsign} force $|\ImP\, a_m| < \tfrac{3}{10} e_m$ (as
+$\tfrac{3}{10} \cdot \tfrac{28}{10} = \tfrac{84}{100} > \tfrac{3}{4}$), so
+$|\ImP\, a_{m+1}| \ge \tfrac{1}{2}(|\ImP\, b_m| - |\ImP\, a_m|) > \tfrac{5}{4} e_m \ge
+\tfrac{5}{2} e_{m+1}$. Hence for every $n \ge N_0 + 1$, $|\ImP\, a_n||\ImP\, b_n| >
+7 e_n^2 > \tfrac{3}{4} e_n^2$, forcing $(\ImP\, a_n)(\ImP\, b_n) > 0$ by~\eqref{eq:oppsign}
+and therefore
+$\ReP(a_n \overline{b_n}) = -e_n\, \ReP\, b_n + (\ImP\, a_n)(\ImP\, b_n) > 6 e_n^2 > 0$.
+Thus $\{(a_n, b_n)\}$ makes the strict right choice for all $n \ge N_0 + 1$ and converges
+to $\AGP(a, b) \ne 0$ by Part~(1).
+\end{proof}
+
+\section{Monotone-Cone Dominance and Sign-History Injectivity}\label{sec:cone}
+
+To each pair $(a, b) \in \C^2$ associate the real triple $\mathcal{T}(a, b) = (X, Y, Z)$ with
+$X = |a|^2 + |b|^2$, $Y = 2|a||b|$, and $Z = 2\, \ReP(a \overline{b})$,
+which satisfies $0 \le |Z| \le Y \le X$, and define the positively $1$-homogeneous operator
+\begin{equation}\label{eq:phi}
+  \Phi(X, Y, Z) = \Bigl(\frac{X + 2 Y + Z}{4},\;
+    \frac{1}{2}\sqrt{2 Y (X + Z)},\;
+    \frac{1}{2}\sqrt{(X + Y)(Y + Z)}\Bigr).
+\end{equation}
+
+\begin{lemma}[Triple transition and monotone homogeneity]\label{lem:cone}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item If $a' = (a + b)/2$ and $(b')^2 = a b$, writing $(X, Y, Z) = \mathcal{T}(a, b)$ and
+  $(X', Y', Z') = \mathcal{T}(a', b')$, one has $(X', Y', |Z'|) = \Phi(X, Y, Z)$. Thus
+  $\mathcal{T}(a', b') \le \Phi(\mathcal{T}(a, b))$ coordinatewise, with equality whenever
+  $(a', b')$ obeys~\eqref{eq:right}.
+\item $\Phi(c X, c Y, c Z) = c\, \Phi(X, Y, Z)$ for all $c \ge 0$, and $\Phi$ is
+  coordinatewise nondecreasing on $\{X \ge 0,\, Y \ge 0,\, X + Z \ge 0,\, Y + Z \ge 0\}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), $4|a'|^2 = X + Z$ and $|b'|^2 = Y / 2$ yield $X' = (X + 2 Y + Z)/4$ and
+$Y' = \tfrac{1}{2}\sqrt{2 Y (X + Z)}$. Moreover,
+$4(\ReP(a' \overline{b'}))^2 = 2|a'|^2|b'|^2 + 2\, \ReP((a')^2 \overline{(b')^2})$ and
+$4\, \ReP(((a + b)^2/4)\overline{a b}) = (|a|^2 + |b|^2)\, \ReP(a \overline{b}) +
+2|a|^2|b|^2$ give $(Z')^2 = (X + Y)(Y + Z)/4$; also $Z' \ge 0$ under~\eqref{eq:right} by
+Lemma~\ref{lem:basic}(3). Item~(2) follows from monotonicity and homogeneity of $\sqrt{t}$.
+\end{proof}
+
+\begin{lemma}[Strict modulus loss after a non-tie flip]\label{lem:loss}
+Let $(a, b) \in \DD$, let $\{(a_n, b_n)\}$ be an AGM sequence from $(a, b)$ converging to
+$L$, and let $\{(u_n, v_n)\}$ be the optimal AGM sequence from $(a, b)$ converging to
+$L^{\mathrm{O}} \ne 0$. If for some $n \ge 1$ the triples
+$(X_n, Y_n, Z_n) = \mathcal{T}(a_n, b_n)$ and
+$(X_n^{\mathrm{O}}, Y_n^{\mathrm{O}}, Z_n^{\mathrm{O}}) = \mathcal{T}(u_n, v_n)$ satisfy
+$X_n = X_n^{\mathrm{O}}$, $Y_n = Y_n^{\mathrm{O}}$, $Z_n^{\mathrm{O}} > 0$, and
+$Z_n = -Z_n^{\mathrm{O}}$, then $|L| < |L^{\mathrm{O}}|$.
+\end{lemma}
+
+\begin{proof}
+Since $(u_n, v_n) \in \DD$, we have $Y_n^{\mathrm{O}} > 0$,
+$X_n^{\mathrm{O}} - Z_n^{\mathrm{O}} = |u_n - v_n|^2 > 0$, and
+$Y_n^{\mathrm{O}} - Z_n^{\mathrm{O}} \ge 0$. By~\eqref{eq:phi} and $Z_n^{\mathrm{O}} > 0$,
+every coordinate of $\Phi(X_n^{\mathrm{O}}, Y_n^{\mathrm{O}}, -Z_n^{\mathrm{O}}) =
+(X_{n+1}, Y_{n+1}, |Z_{n+1}|)$ is strictly smaller than the corresponding positive
+coordinate of $(X_{n+1}^{\mathrm{O}}, Y_{n+1}^{\mathrm{O}}, Z_{n+1}^{\mathrm{O}}) =
+\Phi(X_n^{\mathrm{O}}, Y_n^{\mathrm{O}}, Z_n^{\mathrm{O}})$. With
+$c = \max\bigl(X_{n+1}/X_{n+1}^{\mathrm{O}},\, Y_{n+1}/Y_{n+1}^{\mathrm{O}},\,
+|Z_{n+1}|/Z_{n+1}^{\mathrm{O}}\bigr) \in [0, 1)$, induction via Lemma~\ref{lem:cone} gives
+$\mathcal{T}(a_{n+1+k}, b_{n+1+k}) \le c\, \mathcal{T}(u_{n+1+k}, v_{n+1+k})$ for all
+$k \ge 0$. Letting $k \to \infty$ in the first coordinate yields
+$2|L|^2 \le 2 c |L^{\mathrm{O}}|^2 < 2|L^{\mathrm{O}}|^2$, so $|L| < |L^{\mathrm{O}}|$.
+\end{proof}
+
+\begin{lemma}[First-quadrant positivity on the tie locus]\label{lem:tie}
+For every real $r > 0$, $\ImP\, \AGO(1, i r) > 0$ and
+$\AGO(1, -i r) = \overline{\AGO(1, i r)}$.
+\end{lemma}
+
+\begin{proof}
+At step~$1$ of $(1, i r)$, $a_1^{\mathrm{O}} = (1 + i r)/2$ and
+$b_1^{\mathrm{O}} = \sqrt{r/2}\, (1 + i)$ (since
+$\ReP(a_1^{\mathrm{O}} \overline{b_1^{\mathrm{O}}}) = \tfrac{1}{2}\sqrt{r/2}\, (1 + r) > 0$).
+Both lie in $\{\ReP > 0,\, \ImP > 0\}$ with imaginary parts at least
+$c = \min(r/2, \sqrt{r/2}) > 0$. By induction, $a_k^{\mathrm{O}}, b_k^{\mathrm{O}}$ stay in
+$\{\ReP > 0,\, \ImP > 0\}$, and Lemma~\ref{lem:preserve}(1) applied to
+$(-i a_k^{\mathrm{O}}, -i b_k^{\mathrm{O}}, -i b_{k+1}^{\mathrm{O}})$ preserves
+$\ImP\, a_k^{\mathrm{O}}, \ImP\, b_k^{\mathrm{O}} \ge c$, giving
+$\ImP\, \AGO(1, i r) \ge c > 0$. Because the ratio $b_n^{\mathrm{O}}(1, i r) / a_n^{\mathrm{O}}(1, i r)$ has positive
+real part for all $n \ge 1$ (at $n = 1$ directly and for $n \ge 2$ by
+Lemma~\ref{lem:ratio}), complex conjugation preserves strict right choices at every step,
+yielding $\AGO(1, -i r) = \overline{\AGO(1, i r)}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:dom}]
+Lemma~\ref{lem:cone} gives $\mathcal{T}(a_k, b_k) \le \mathcal{T}(a_k^{\mathrm{O}},
+b_k^{\mathrm{O}})$ for all $k \ge 0$, whence $|L| \le |\AGO(a, b)|$. Suppose
+$|L| = |\AGO(a, b)|$ and $(a_n, b_n) \not\equiv (a_n^{\mathrm{O}}, b_n^{\mathrm{O}})$, and
+let $n_0 = m + 1 \ge 1$ be the least index where they differ. Then
+$a_{m+1} = a_{m+1}^{\mathrm{O}}$ and $b_{m+1} = -b_{m+1}^{\mathrm{O}}$, so
+$X_{m+1} = X_{m+1}^{\mathrm{O}}$, $Y_{m+1} = Y_{m+1}^{\mathrm{O}}$, and
+$Z_{m+1} = -Z_{m+1}^{\mathrm{O}}$ with $Z_{m+1}^{\mathrm{O}} \ge 0$. Lemma~\ref{lem:loss}
+forces $Z_{m+1}^{\mathrm{O}} = 0$, and Lemma~\ref{lem:ratio} forces $m = 0$, so
+$b_1^{\mathrm{O}} = i r a_1^{\mathrm{O}}$ for some $r > 0$ and
+$(a_1, b_1) = (a_1^{\mathrm{O}}, -i r a_1^{\mathrm{O}})$. By complex homogeneity and
+Lemma~\ref{lem:tie}, $\AGO(a, b) = a_1^{\mathrm{O}}\, \AGO(1, i r)$ and
+$\AGO(a_1^{\mathrm{O}}, -b_1^{\mathrm{O}}) = a_1^{\mathrm{O}}\, \overline{\AGO(1, i r)}$
+have equal moduli. Every step $k \ge 1$ of the optimal sequence of
+$(a_1^{\mathrm{O}}, -b_1^{\mathrm{O}})$ has strictly positive third triple coordinate (for
+$k = 1$ because $a_1^{\mathrm{O}}(1, -i r) = (1 - i r)/2$ and
+$b_1^{\mathrm{O}}(1, -i r) = \sqrt{r/2}\, (1 - i)$ satisfy
+$\ReP(a_1^{\mathrm{O}} \overline{b_1^{\mathrm{O}}}) > 0$, and for $k \ge 2$ by
+Lemma~\ref{lem:ratio}). Hence if $(a_{1+k}, b_{1+k})$ ever differed from the optimal
+sequence of $(a_1^{\mathrm{O}}, -b_1^{\mathrm{O}})$, Lemma~\ref{lem:loss} would give
+$|L| < |\AGO(a_1^{\mathrm{O}}, -b_1^{\mathrm{O}})| = |\AGO(a, b)|$, a contradiction. Thus
+$L = a_1^{\mathrm{O}}\, \overline{\AGO(1, i r)} \ne a_1^{\mathrm{O}}\, \AGO(1, i r) =
+\AGO(a, b)$ since $a_1^{\mathrm{O}} \ne 0$ and $\ImP\, \AGO(1, i r) > 0$. Claim~(1) follows
+at once, and applying~(1) to $\{(a_n^{\mathrm{P}}, b_n^{\mathrm{P}})\}$ via
+Theorem~\ref{thm:conv}(2) and Lemma~\ref{lem:basic}(2) yields~(2).
+\end{proof}
+
+\section{Finite First-Crossing, Phase Extrema, and the Two-Index Theorem}\label{sec:main}
+
+\begin{proof}[Proof of Theorem~\ref{thm:phase}]
+Write $z_k = b_k^{\mathrm{O}}(a, b) / a_k^{\mathrm{O}}(a, b) \in H_+ \setminus \{1\}$ and
+$w_k = z_k^{1/2}$ for $k \ge 1$, so $\ReP\, w_k > 0$ and $z_{k+1} = 2 w_k / (1 + z_k)$ by
+Lemma~\ref{lem:ratio}.
+
+\emph{Part~\textup{(1)}.} Assume $\ImP\, z_1 \ne 0$ and suppose for contradiction that
+$|z_k| < 1$ for all $k \ge 1$. Put $\sigma = +1$ if $\ImP\, z_1 > 0$ and $\sigma = -1$ if
+$\ImP\, z_1 < 0$. By~\eqref{eq:ratio}, $\sigma\, \ImP\, z_k > 0$, $\sigma\, \ImP\, w_k > 0$,
+and $|w_k| < 1$ for all $k \ge 1$. The Cayley transform $u_k = (1 - w_k) / (1 + w_k)$
+satisfies
+\[
+  \ReP\, u_k = \frac{1 - |w_k|^2}{|1 + w_k|^2} > 0, \qquad
+  -\sigma\, \ImP\, u_k = \frac{2 \sigma\, \ImP\, w_k}{|1 + w_k|^2} > 0, \qquad
+  z_{k+1} = \frac{2 w_k}{1 + w_k^2} = \frac{1 - u_k^2}{1 + u_k^2}.
+\]
+From $|z_{k+1}| < 1$ and Lemma~\ref{lem:basic}(3),
+$0 < \ReP(u_k^2) = (\ReP\, u_k)^2 - (-\sigma\, \ImP\, u_k)^2$, so the positive slope
+$s_k := (-\sigma\, \ImP\, u_k) / \ReP\, u_k$ lies in $(0, 1)$ for every $k \ge 1$.
+
+Since $a_k^{\mathrm{O}}, b_k^{\mathrm{O}} \to \AGO(a, b) \ne 0$, we have $z_k \to 1$,
+$w_k \to 1$, and $u_k \to 0$; choose $K \ge 1$ with $|u_k| < 1/4$ for all $k \ge K$. Then
+\[
+  u_{k+1} = \frac{1 - z_{k+1}}{(1 + w_{k+1})^2} = \frac{v_k}{(1 + w_{k+1})^2},
+  \qquad v_k := \frac{2 u_k^2}{1 + u_k^2}.
+\]
+Setting $\rho_k = \ReP\, u_k \in (0, 1/4)$ and $\ImP\, u_k = -\sigma \rho_k s_k$, we find
+$2 u_k^2 (1 + \overline{u_k^2}) = 2 \rho_k^2 D_k - 4 i \sigma \rho_k^2 s_k$ with
+$D_k = (1 - s_k^2) + \rho_k^2 (1 + s_k^2)^2 \in (0, 5/4]$ for $k \ge K$, whence
+$\ReP\, v_k > 0$, $-\sigma\, \ImP\, v_k > 0$, and
+$(-\sigma\, \ImP\, v_k) / \ReP\, v_k = 2 s_k / D_k \ge \tfrac{8}{5} s_k$. Writing
+$g_k = \overline{(1 + w_{k+1})^2}$ so $u_{k+1} = v_k g_k / |(1 + w_{k+1})^2|^2$, the bounds
+$\ReP\, w_{k+1} > 0$, $\sigma\, \ImP\, w_{k+1} > 0$, and $|\ImP\, w_{k+1}| < 1$ give
+$\ReP\, g_k = (1 + \ReP\, w_{k+1})^2 - (\ImP\, w_{k+1})^2 > 0$ and
+$-\sigma\, \ImP\, g_k = 2(1 + \ReP\, w_{k+1})(\sigma\, \ImP\, w_{k+1}) > 0$. Since
+$\ReP\, u_{k+1} > 0$, expanding $\ReP(v_k g_k)$ and $-\sigma\, \ImP(v_k g_k)$ yields
+$s_{k+1} \ge (-\sigma\, \ImP\, v_k) / \ReP\, v_k \ge \tfrac{8}{5} s_k$ for all $k \ge K$,
+so $s_{K+j} \ge (8/5)^j s_K \to +\infty$, contradicting $s_{K+j} < 1$. Thus
+$\{k \ge 1 : |a_k^{\mathrm{O}}| \le |b_k^{\mathrm{O}}|\}$ is nonempty and its minimum
+$m \ge 1$ satisfies Part~(1).
+
+\emph{Parts~\textup{(2)}--\textup{(4)}.} The phases $(\alpha_k, \beta_k)$ in~\eqref{eq:phases}
+obey two identities for every $k \ge 1$:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+\item \emph{Midpoint law:} $\beta_{k+1} = (\alpha_k + \beta_k)/2$, because
+  $(1 + z_k) z_{k+1} = 2 w_k$ with $\ReP(1 + z_k) \ge 1 > 0$ and $\ReP\, z_{k+1} > 0$ gives
+  $\arg(1 + z_k) + \arg z_{k+1} = \arg(2 w_k) = (\arg z_k)/2$.
+\item \emph{Betweenness:} for $z \in H_+$,
+  $\sin(\arg z - \arg(1 + z)) = \ImP\, z / (|z||1 + z|)$, so $0 < \arg(1 + z) < \arg z$ if
+  $\ImP\, z > 0$, $\arg z < \arg(1 + z) < 0$ if $\ImP\, z < 0$, and
+  $\arg(1 + z) = \arg z = 0$ if $\ImP\, z = 0$.
+\end{enumerate}
+Hence any closed interval containing $\alpha_k$ and $\beta_k$ contains $\alpha_{k+j}$ and
+$\beta_{k+j}$ for all $j \ge 0$. If $\ImP\, z_1 = 0$, then~\eqref{eq:ratio} gives
+$\ImP\, z_k = 0$ and $\alpha_k = \beta_k = 0$ for all $k \ge 1$. If $\ImP\, z_1 > 0$, then
+for $1 \le j < m$ we have $|z_j| < 1$ and $\ImP\, z_{j+1} > 0$, giving $0 \le \alpha_j <
+\beta_j$ and $\ImP\, z_j > 0$ for all $1 \le j \le m$; by~(i), $\beta_{j+1} < \beta_j$ for
+$1 \le j \le m$ and $\beta_{m+1} > \alpha_m \ge 0$. At step $m$, $|z_m| \ge 1$ gives
+$\ImP\, z_{m+1} \le 0$ and $\arg z_{m+1} \le 0$, so
+$\beta_{m+1} \le \alpha_{m+1} < \beta_m$, trapping $\beta_k \in [\beta_{m+1}, \beta_m]$ for
+all $k \ge m + 1$ with $0 < \beta_{m+1} < \beta_1 \le \pi / 2$. The case $\ImP\, z_1 < 0$
+is the exact mirror image with $-\pi / 2 < \beta_1 < \beta_{m+1} < 0$ and
+$\beta_k \in [\beta_m, \beta_{m+1}]$ for all $k \ge m + 1$, proving~\eqref{eq:span}.
+\end{proof}
+
+\begin{lemma}[Short-arc convexity of $H_+$]\label{lem:arc}
+One has $e^{i\theta} \in H_+$ if and only if $\theta - 2\pi k \in (-\pi/2, \pi/2]$ for some
+$k \in \Z$. If $\theta_1 \le \theta \le \theta_2$, $\theta_2 - \theta_1 < \pi$, and
+$e^{i\theta_1}, e^{i\theta_2} \in H_+$, then $e^{i\theta} \in H_+$.
+\end{lemma}
+
+\begin{proof}
+Pick $k_1, k_2 \in \Z$ with $\theta_j - 2\pi k_j \in (-\pi/2, \pi/2]$. Since
+$0 \le \theta_2 - \theta_1 < \pi$, $\theta_2 - 2\pi k_1 \in (-\pi/2, 3\pi/2)$, so
+$2\pi(k_2 - k_1) \in (-2\pi, 2\pi)$ and $k_2 = k_1$, giving
+$\theta - 2\pi k_1 \in (-\pi/2, \pi/2]$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+By Theorem~\ref{thm:dom}(2), $\AGP(a, b) = \AGO(a, b) \iff \forall k \ge 1,\,
+b_k^{\mathrm{O}}(a, b) \in H_+$. Necessity of $b_1^{\mathrm{O}}, b_{m+1}^{\mathrm{O}} \in
+H_+$ is immediate. Conversely, if $b_1^{\mathrm{O}}, b_{m+1}^{\mathrm{O}} \in H_+$, put
+$\alpha_0 = \arg a_1^{\mathrm{O}}$, $\theta_1 = \alpha_0 + \min(\beta_1, \beta_{m+1})$, and
+$\theta_2 = \alpha_0 + \max(\beta_1, \beta_{m+1})$. Since
+$b_k^{\mathrm{O}} = |b_k^{\mathrm{O}}| e^{i(\alpha_0 + \beta_k)}$ with
+$|b_k^{\mathrm{O}}| > 0$, we have $e^{i\theta_1}, e^{i\theta_2} \in H_+$, while~\eqref{eq:span}
+gives $\theta_2 - \theta_1 < \pi / 2 < \pi$ and $\alpha_0 + \beta_k \in [\theta_1, \theta_2]$
+for all $k \ge 1$; Lemma~\ref{lem:arc} yields $b_k^{\mathrm{O}} \in H_+$ for all $k \ge 1$.
+
+For~(1), $|a + b| \le 2\sqrt{|a||b|}$ is equivalent to $|a_1^{\mathrm{O}}| \le
+|b_1^{\mathrm{O}}|$, so $m(a, b) = 1$. For~(2), if $a, b \in H_+$ then
+Lemma~\ref{lem:preserve}(2) gives $a_n^{\mathrm{O}}, b_n^{\mathrm{O}} \in H_+$ for all
+$n \ge 1$. At $(i, -2 i) \in \DD$, $-2 i \notin H_+$, $|a + b| = 1 \le 2\sqrt{2}$,
+$a_1^{\mathrm{O}} = -i / 2$, $b_1^{\mathrm{O}} = \sqrt{2} \in H_+$, and
+$b_2^{\mathrm{O}} = (-i/2)(2\sqrt{2}\, i)^{1/2} = (-i/2) 2^{1/4}(1 + i)$ has real part
+$2^{-3/4} > 0$, so $b_2^{\mathrm{O}} \in H_+$ and $\AGP(i, -2 i) = \AGO(i, -2 i)$.
+\end{proof}
+
+\section{Unbounded-Depth Stratification and Circle-Orbit Measure}\label{sec:strata}
+
+Set $T(z) = 2 z^{1/2} / (1 + z)$ on $\{\ReP\, z > 0\}$. By~\eqref{eq:ratio},
+$\ReP\, T(z) > 0$, and when $\ImP\, z > 0$: $|z| < 1 \implies \ImP\, T(z) > 0$;
+$|z| > 1 \implies \ImP\, T(z) < 0$; and $|z| = 1 \implies |T(z)| = 1 / \ReP(z^{1/2}) > 1$
+since $|w| = 1$ with $0 < \ReP\, w < 1$ satisfies $|1 + w^2| = 2\, \ReP\, w$.
+
+\begin{lemma}[Realization of every crossing depth]\label{lem:depth}
+For every integer $K \ge 1$, there exists $z_1 \in \C$ with $\ReP\, z_1 > 0$ and
+$\ImP\, z_1 > 0$ such that $|T^j(z_1)| < 1$ for all $0 \le j < K - 1$ and
+$|T^{K-1}(z_1)| > 1$.
+\end{lemma}
+
+\begin{proof}
+For $K = 1$, take $z_1 = 1 + i$. For $K \ge 2$, let $M = K - 1 \ge 1$ and
+$\gamma(t) = \tfrac{1}{2} + i t$ on $[0, 1]$. Each $T^j \circ \gamma$ is continuous on
+$[0, 1]$ with $T^j(1/2) \in (0, 1)$ for all $j \ge 0$ and $|\gamma(1)| = \sqrt{5}/2 > 1$,
+so $F = \{t \in [0, 1] : \exists j < M,\, |T^j(\gamma(t))| \ge 1\}$ is closed and has
+minimum $t_* \in (0, 1]$. Let $j_0 < M$ be minimal with $|T^{j_0}(\gamma(t_*))| \ge 1$.
+Continuity and minimality of $t_*$ force $|T^{j_0}(\gamma(t_*))| = 1$; then
+$\ImP\, T^{j_0}(\gamma(t_*)) > 0$ and hence $|T^{j_0+1}(\gamma(t_*))| > 1$, which again by
+minimality of $t_*$ forces $j_0 + 1 = M$. Picking $t_1 \in (0, t_*)$ close enough to $t_*$
+gives $|T^M(\gamma(t_1))| > 1$ and $|T^j(\gamma(t_1))| < 1$ for all $j < M$; put
+$z_1 = \gamma(t_1)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:strata}]
+Every $(a_1, a_1 z_1)$ with $a_1 \ne 0$ and $z_1 \in H_+ \setminus \{1\}$ arises as
+$(a_1^{\mathrm{O}}(a, b), b_1^{\mathrm{O}}(a, b))$ at $a = a_1(1 + s)$ and $b = a_1(1 - s)$
+(so $(a, b) \in \DD$) with $s = (1 - z_1^2)^{1/2} \ne 0$; moreover, when $\ReP\, z_1 > 0$,
+Lemma~\ref{lem:ratio} keeps $\ReP(b_n^{\mathrm{O}} / a_n^{\mathrm{O}}) > 0$ for every
+$n \ge 1$, so each iterate map $p \mapsto (a_n^{\mathrm{O}}(p), b_n^{\mathrm{O}}(p))$ is
+continuous at $(a, b)$.
+
+For $K = 0$, realize $(a_1^{\mathrm{O}}(p_0), b_1^{\mathrm{O}}(p_0)) = (e^{i\theta_0},
+e^{i\theta_0} z_1)$ with $z_1 = 1 + i$ and $\theta_0 = \pi / 2 - (\arg z_1 +
+\arg(1 + z_1))/2 \in (0, \pi/2)$. Since $0 < \arg(1 + z_1) < \arg z_1 = \pi / 4$, we obtain
+$\ReP\, b_1^{\mathrm{O}}(p_0) < 0$, $\ReP\, a_2^{\mathrm{O}}(p_0) > 0$, and
+$\ReP\, b_2^{\mathrm{O}}(p_0) > 0$; these strict inequalities persist on an open
+neighborhood $U \subseteq \DD$ of $p_0$, where $b_1^{\mathrm{O}} \notin H_+$ and
+$\ReP\, \AGO \ge \min(\ReP\, a_2^{\mathrm{O}}, \ReP\, b_2^{\mathrm{O}}) > 0$ by
+Lemma~\ref{lem:preserve}(1).
+
+For $K \ge 1$, choose $z_1$ via Lemma~\ref{lem:depth} and realize $(a_r, b_r) \in \DD$ with
+$(a_1^{\mathrm{O}}, b_1^{\mathrm{O}}) = (1, z_1)$, so $m(a_r, b_r) = K$ and $|z_K| > 1$.
+Then $\ImP\, z_{K+1} < 0$, giving $0 < \beta_{K+1} < \alpha_{K+1} < \beta_K \le \beta_1 <
+\pi / 2$, and both $\alpha_{K+2}$ and $\beta_{K+2}$ lie in $(\beta_{K+1}, \beta_1]$. Put
+$c = \min(\alpha_{K+2}, \beta_{K+2}, \beta_K) > \beta_{K+1}$,
+$\theta_0 = -\pi / 2 - (\beta_{K+1} + c)/2$, and $p_0 = (e^{i\theta_0} a_r,
+e^{i\theta_0} b_r) \in \DD$. At $p_0$, $\ReP\, b_n^{\mathrm{O}} > 0$ for $1 \le n \le K$,
+$\ReP\, b_{K+1}^{\mathrm{O}} < 0$, $\ReP\, a_{K+2}^{\mathrm{O}} > 0$,
+$\ReP\, b_{K+2}^{\mathrm{O}} > 0$, $|b_n^{\mathrm{O}}| < |a_n^{\mathrm{O}}|$ for
+$1 \le n < K$, and $|a_K^{\mathrm{O}}| < |b_K^{\mathrm{O}}|$. By continuity of iterates
+$1, \dots, K + 2$ at $p_0$, these strict inequalities hold on a nonempty open set
+$U \subseteq \DD$, giving~(1)--(4).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:orbit}]
+Let $m = m(a, b)$, $\alpha_0 = \arg a_1^{\mathrm{O}}(a, b)$,
+$\varphi_1 = \alpha_0 + \min(\beta_1, \beta_{m+1})$, and
+$\varphi_2 = \alpha_0 + \max(\beta_1, \beta_{m+1})$, so
+$\Delta = \varphi_2 - \varphi_1 \in [0, \pi / 2)$ by Theorem~\ref{thm:phase}. By complex
+homogeneity, $m(e^{i\theta} a, e^{i\theta} b) = m$, and by Theorem~\ref{thm:main} and
+Lemma~\ref{lem:arc}, $\AGP(e^{i\theta} a, e^{i\theta} b) = \AGO(e^{i\theta} a,
+e^{i\theta} b)$ holds if and only if $\theta - 2\pi k \in (c, d]$ for some $k \in \Z$,
+where $c = -\pi / 2 - \varphi_1$ and $d = \pi / 2 - \varphi_2$ satisfy
+$d - c = \pi - \Delta \in (\pi / 2, \pi]$. Translating $(c, d]$ by
+$2\pi\lfloor(c + \pi)/(2\pi)\rfloor$ puts its left endpoint in $[-\pi, \pi)$, so its
+intersection with $(-\pi, \pi]$ is either one half-open interval or a disjoint union of two
+half-open intervals of total measure $d - c = \pi - \Delta$, proving~\eqref{eq:orbit}.
+
+At $(1, 2) \in \DD$, $z_1 = 2\sqrt{2}/3 \in \R$, so $\Delta(1, 2) = 0$ and the measure is
+$\pi$. For the lower bound, induction on $k \ge 0$ (using $|z_{j+1}| \le 2\sqrt{|z_j|}$,
+continuity of $\arg$ at $1$, and the midpoint law) shows that for every $\delta > 0$ there
+exists $r_0 > 0$ such that $|z_1| < r_0$ implies
+\begin{equation}\label{eq:smallz}
+  |\alpha_{1+k}(a, b)| < \delta \qquad\text{and}\qquad
+  |\beta_{1+k}(a, b)| < \frac{\pi}{2^{k+1}} + \delta.
+\end{equation}
+Given $\varepsilon > 0$, pick $k \ge 0$ with $\pi / 2^{k+1} < \varepsilon / 2$, take $r_0$
+from~\eqref{eq:smallz} for $\delta = \varepsilon / 2$, and realize $(a, b) \in \DD$ with
+$(a_1^{\mathrm{O}}, b_1^{\mathrm{O}}) = (1, i r_0 / 2)$. Then $\beta_1 = \pi / 2$ and
+$0 < \beta_{m+1} \le \beta_{1+k} < \varepsilon$ by Theorem~\ref{thm:phase}(2), so
+$\pi - \Delta(a, b) = \pi / 2 + \beta_{m+1} < \pi / 2 + \varepsilon$.
+\end{proof}
+
+\section{Geometry of the Slice $\SSone$, Examples, and Fungrim's Rule}\label{sec:slice}
+
+\begin{proof}[Proof of Theorem~\ref{thm:slice}]
+For every $b \in \C \setminus (\{0, 1, -1\} \cup (-\infty, -1))$, we have $(1, b) \in \DD$,
+$a_1^{\mathrm{O}}(1, b) = (1 + b)/2$, and $b_1^{\mathrm{O}}(1, b) = b^{1/2} \in H_+$: if
+$b \notin (-\infty, 0]$ then $w = b^{1/2}$ obeys $\ReP\, w > 0$ and
+$\ReP(((1 + w^2)/2)\overline{w}) = \tfrac{1}{2}\, \ReP\, w\, (1 + |w|^2) > 0$, while if
+$b \in (-1, 0)$ then $b^{1/2} / a_1^{\mathrm{O}} = i \tfrac{2\sqrt{-b}}{1 + b} \in H_+$.
+
+\emph{Part~\textup{(1)}.} Assume $\ReP\, b \ge -1$, so $b_1^{\mathrm{O}} = b^{1/2} \in H_+$.
+If $\ReP\, b > -1$, or $\ReP\, b = -1$ and $\ImP\, b > 0$, then
+$a_1^{\mathrm{O}} = (1 + b)/2 \in H_+$ and Lemma~\ref{lem:preserve}(2) yields
+$b \in \SSone$. If $\ReP\, b = -1$ and $\ImP\, b < 0$, then
+$\arg a_1^{\mathrm{O}} = -\pi / 2$ and
+$\ImP(b_1^{\mathrm{O}} / a_1^{\mathrm{O}}) = \tfrac{2}{-\ImP\, b}\, \ReP(b^{1/2}) > 0$, so
+$0 < \beta_{m+1} < \pi / 2$ by Theorem~\ref{thm:phase}(2), giving
+$\arg a_1^{\mathrm{O}} + \beta_{m+1} \in (-\pi/2, 0)$, $b_{m+1}^{\mathrm{O}} \in H_+$, and
+$b \in \SSone$ by Theorem~\ref{thm:main}. Thus $|b| \le 1$ implies $b \in \SSone$ (for
+$b \notin \{0, 1, -1\}$), while for $r > 1$, $a_1^{\mathrm{O}}(1, -r) = (1 - r)/2 < 0$ and
+$b_1^{\mathrm{O}}(1, -r) = -i\sqrt{r} \notin H_+$, so $-r \notin \SSone$.
+
+\emph{Part~\textup{(2)}.} Let $x \in [-3, -1)$, $y \in \R$, and $b = x + i y$; if $y = 0$,
+both sides of~\eqref{eq:hyp} fail by Part~(1). Assume $y \ne 0$, and put
+$r = |b| = \sqrt{x^2 + y^2} > 1$ and $w = b^{1/2} = b_1^{\mathrm{O}} \in H_+$, so
+$\ReP\, w > 0$, $2(\ReP\, w)^2 = r + x$, $2(\ImP\, w)^2 = r - x$, and
+$2\, \ReP\, w\, \ImP\, w = y$. Then $p := a_1^{\mathrm{O}} b_1^{\mathrm{O}} =
+((1 + b)/2) w = (b_2^{\mathrm{O}})^2$ satisfies
+\[
+  \ReP\, p = \frac{\ReP\, w}{2}\, (1 + 2 x - r) < 0, \qquad
+  \ImP\, p = \frac{\ImP\, w}{2}\, (1 + 2 x + r).
+\]
+Since $-(1 + 2 x) > 1$, $1 + 2 x + r > 0 \iff y^2 > (x + 1)(3 x + 1)$ and
+$1 + 2 x + r = 0 \iff y^2 = (x + 1)(3 x + 1)$. Because $\ImP\, w$ and
+$\ImP\, b_2^{\mathrm{O}}$ both share the sign of $y$ while
+$2\, \ReP\, b_2^{\mathrm{O}}\, \ImP\, b_2^{\mathrm{O}} = \ImP\, p$, $b_2^{\mathrm{O}} \in
+H_+$ is equivalent to the right-hand side of~\eqref{eq:hyp}. When $|1 + b| \le 2\sqrt{r}$,
+Theorem~\ref{thm:main}(1) concludes immediately. When $|1 + b| > 2\sqrt{r}$, squaring gives $(r - 2)^2 > 3 - 2 x > 5$ and hence
+$r > 2 + \sqrt{3 - 2 x}$; for $x \in [-3, -1)$, the two identities
+$3 - 2 x - (3 + 2 x)^2 = -2(x + 3)(2 x + 1) \ge 0$ and
+$4(3 - 2 x) - (x^2 - 3)^2 = -(x + 3)(x - 1)^3 \ge 0$ imply both $1 + 2 x + r > 0$ (hence
+$y^2 > (x + 1)(3 x + 1)$ and $b_2^{\mathrm{O}} \in H_+$) and $2 r > x^2 + 1$, so
+$2(\ReP\, w)^2 = r + x > (1 + x)^2 / 2$, $\ReP\, a_2^{\mathrm{O}} = \tfrac{1}{2}((1 + x)/2
++ \ReP\, w) > 0$, and $b \in \SSone$ by Lemma~\ref{lem:preserve}(2).
+
+\emph{Part~\textup{(3)}.} At $x = -3$, $(x + 1)(3 x + 1) = 16$, so~\eqref{eq:hyp} gives
+$-3 + 4 i \in \SSone$ and $-3 - 4 i \notin \SSone$. At $b = -4 + 6 i$, $|b| = \sqrt{52} \in
+(7.2, 7.22)$, $a_1^{\mathrm{O}} = -\tfrac{3}{2} + 3 i$ ($|a_1^{\mathrm{O}}|^2 = 45/4$), and
+$b_1^{\mathrm{O}} = w_1 = b^{1/2} \in H_+$ obeys $\ReP\, w_1 \in (1.26, 1.27)$,
+$\ImP\, w_1 \in (2.36, 2.37)$, and $|b_1^{\mathrm{O}}|^2 < |a_1^{\mathrm{O}}|^2$. Next,
+$p_2 = a_1^{\mathrm{O}} w_1$ has $\ReP\, p_2 \in (-9.02, -8.97)$ and
+$\ImP\, p_2 \in (0, 0.27)$, so $w_2 = p_2^{1/2}$ has $0 < \ReP\, w_2 < 0.05$ and
+$\ImP\, w_2 > 2.99$, while $a_2^{\mathrm{O}}$ has $\ReP\, a_2^{\mathrm{O}} \in
+(-0.12, -0.11)$ and $\ImP\, a_2^{\mathrm{O}} \in (2.68, 2.69)$; hence
+$b_2^{\mathrm{O}} = w_2 \in H_+$ and $|a_2^{\mathrm{O}}|^2 < 8 < |b_2^{\mathrm{O}}|^2$,
+giving $m(1, b) = 2$. Finally, $\ImP(a_2^{\mathrm{O}} w_2) < -0.11 \cdot 2.99 + 2.69 \cdot
+0.05 < 0$, so $w_3 = (a_2^{\mathrm{O}} w_2)^{1/2}$ has $\ReP\, w_3 > 0$ and
+$\ImP\, w_3 < 0$, whereas $\ReP\, a_3^{\mathrm{O}} < 0$ and $\ImP\, a_3^{\mathrm{O}} > 0$;
+thus $\ReP(a_3^{\mathrm{O}} \overline{w_3}) < 0$, $b_3^{\mathrm{O}} = -w_3 \notin H_+$, and
+$-4 + 6 i \notin \SSone$.
+
+\emph{Part~\textup{(4)}.} Given $M > 0$, set $\eta = \arctan(1/M) \in (0, \pi/2)$, pick
+$k \ge 0$ with $\pi / 2^{k+1} < \eta / 4$, take $r_0 > 0$ from~\eqref{eq:smallz} with
+$\delta = \eta / 4$, take $\delta_1 > 0$ with $|w| < \delta_1 \implies |\arg(1 + w)| <
+\eta / 4$, and put $\rho = \min(1/4, \delta_1, (r_0 / 4)^2)$ and
+$X_0 = \min(-4, -1/\rho - 1) < -3$. For $x \le X_0$ and $|y| \le M(-x)$, put $b = x + i y$
+(with $y \ne 0$, else Part~(1) applies) and $w = b^{-1}$, so $0 < |w| < \rho$,
+$|\arg a_1^{\mathrm{O}}(1, w)| < \eta / 4$, and $|b_1^{\mathrm{O}}(1, w) /
+a_1^{\mathrm{O}}(1, w)| < r_0$. By~\eqref{eq:smallz} and interval trapping,
+$|\arg a_1^{\mathrm{O}}(1, w) + \alpha_{1+k+j}(1, w)| \le 3\eta / 4$ for all $j \ge 0$,
+while $\pi / 2 + \eta \le |\arg b| < \pi$, giving
+$\ReP\, \AGO(1, b) = \ReP(b\, \AGO(1, w)) \le -\sin(\eta / 4)\, |b|\, |\AGO(1, w)| < 0 \le
+\ReP\, \AGP(1, b)$ and hence $\AGP(1, b) \ne \AGO(1, b)$.
+
+\emph{Part~\textup{(5)}.} First, $2 + 3 i, 1 + i \in H_+$ gives equality by
+Theorem~\ref{thm:main}(2). Second, $-2 - i$ fails~\eqref{eq:hyp} since $1 < 5$. Third, for
+$a = -\tfrac{95}{100} - \tfrac{65}{100} i$ and $b = \tfrac{683}{1000} + \tfrac{747}{1000} i$,
+$|b|^2 = 1024498 / 10^6 < 1325000 / 10^6 = |a|^2$ gives $|b / a| < 1$ and
+$a\, \AGP(1, b / a) = a\, \AGO(1, b / a) = \AGO(a, b)$ by Part~(1), whereas
+$\ImP(a b) = -\tfrac{11536}{10000} < 0$ gives $\ReP((a b)^{1/2}) > 0$,
+$\ImP((a b)^{1/2}) < 0$, and $a_1 = -\tfrac{1335}{10000} + \tfrac{485}{10000} i$ then
+satisfies $\ReP(a_1 \overline{(a b)^{1/2}}) < 0$, so $b_1^{\mathrm{O}}(a, b) \notin H_+$
+and $\AGP(a, b) \ne \AGO(a, b)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fungrim}]
+For $(u, v) \in \DD$ with $x = (u + v)/2$ and $y = (u v)^{1/2} \ne 0$,
+$\ReP(x / y) = \ReP(x \overline{y}) / |y|^2$, so Fungrim's step and the optimal step agree
+whenever $\ReP(x \overline{y}) \ne 0$. Hence if $(a_1^{\mathrm{FG}}, b_1^{\mathrm{FG}}) =
+(a_1^{\mathrm{O}}, b_1^{\mathrm{O}})$, Lemma~\ref{lem:ratio} forces
+$(a_n^{\mathrm{FG}}, b_n^{\mathrm{FG}}) = (a_n^{\mathrm{O}}, b_n^{\mathrm{O}})$ for all
+$n \ge 0$, reducing~\eqref{eq:fungrim} to~\eqref{eq:main}. Otherwise
+$a_1 = (a + b)/2$ and $y_1 = (a b)^{1/2} \in H_+$ satisfy $\ReP(a_1 \overline{y_1}) = 0$,
+$b_1^{\mathrm{FG}} = y_1 = -b_1^{\mathrm{O}}$, and $y_1 = -i s a_1$ with $s > 0$; then
+$(a - b)^2 = (1 + s^2)(a + b)^2$, forcing $a / b = (1 \pm t)/(1 \mp t) < 0$ where
+$t = \sqrt{1 + s^2} > 1$. Moreover, for all $k \ge 0$,
+$(a_{1+k}^{\mathrm{FG}}(a, b), b_{1+k}^{\mathrm{FG}}(a, b)) =
+(a_k^{\mathrm{O}}(a_1, y_1), b_k^{\mathrm{O}}(a_1, y_1)) =
+(\overline{a_{1+k}^{\mathrm{O}}(\overline{a}, \overline{b})},
+\overline{b_{1+k}^{\mathrm{O}}(\overline{a}, \overline{b})})$, giving
+$\AGO^{\mathrm{FG}}(a, b) = \AGO(a_1, y_1) \ne 0$,
+$\AGP(a, b) = \AGO^{\mathrm{FG}}(a, b) \iff \forall n \ge 1,\, b_n^{\mathrm{FG}}(a, b) \in
+H_+$ by Theorem~\ref{thm:dom}(2) on $(a_1, y_1)$, and $m^{\mathrm{FG}}(a, b) =
+m(\overline{a}, \overline{b})$. Applying Theorem~\ref{thm:phase}(2) to
+$(\overline{a}, \overline{b})$ shows that the negated phases
+$\beta_j' = -\beta_j(\overline{a}, \overline{b})$ obey
+$\beta_1' \le \beta_j' \le \beta_{m^{\mathrm{FG}} + 1}'$ with span strictly below
+$\pi / 2$, and Lemma~\ref{lem:arc} yields~\eqref{eq:fungrim}.
+\end{proof}
+
+\section{Formalization Summary}\label{sec:lean}
+
+The complete development is formalized in \texttt{Mathoverflow386363.lean} (5,427 lines,
+namespace \texttt{Mathoverflow386363}, 152 named declarations: 21 tactic-free public
+definitions, 23 public theorems, and 108 private lemmas and definitions) importing only two Mathlib modules
+(\texttt{Mathlib\mdot Analysis\mdot SpecialFunctions\mdot Pow\mdot Complex} together with
+\texttt{Mathlib\mdot MeasureTheory\mdot Measure\mdot Lebesgue\mdot Basic}), with zero \texttt{sorry}, zero
+\texttt{decide} or \texttt{native\_decide}, zero heartbeat overrides, and exclusively the
+standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+The 21 public definitions record:
+\begin{itemize}[leftmargin=1.8em]
+\item domain, half-plane, and branch choice: \leandecl{IsValidPair}{69},
+  \leandecl{inPrincipalHalfPlane}{74}, \leandecl{principalSqrt}{78},
+  \leandecl{IsRightChoice}{83}, and \leandecl{optimalSqrt}{88};
+\item step maps, sequences, and limits: \leandecl{agpStep}{94},
+  \leandecl{agpSeq}{98}, \leandecl{agoStep}{102}, \leandecl{agoSeq}{107},
+  \leandecl{IsAGMSeq}{112}, \leandecl{IsGoodAGMSeq}{119}, \leandecl{HasAGM}{123},
+  \leandecl{agp}{127}, and \leandecl{ago}{131};
+\item first-crossing index and relative phases: \leandecl{firstCrossing}{137},
+  \leandecl{agoRelArgA}{142}, and \leandecl{agoRelArgB}{150};
+\item Fungrim entry \texttt{a2b0f9} convention: \leandecl{fungrimStep}{155},
+  \leandecl{fungrimSeq}{162}, \leandecl{fungrimAgo}{166}, and
+  \leandecl{fungrimFirstCrossing}{170}.
+\end{itemize}
+Table~\ref{tab:decls} summarizes all 23 exported
+theorems.
+
+\begin{table}[htbp]
+\centering
+\caption{Exported theorems in \texttt{Mathoverflow386363.lean}.}\label{tab:decls}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Declaration & Line & Result \\
+\midrule
+\texttt{good\_agm\_converges} & \texttt{\#L882} & Thm.~\ref{thm:conv}(1): nondegeneracy and limit $L \ne 0$ \\
+\texttt{ago\_isGood\_and\_converges} & \texttt{\#L998} & Thm.~\ref{thm:conv}(2): goodness and limit $\AGO \ne 0$ \\
+\texttt{agp\_isGood\_and\_converges} & \texttt{\#L1008} & Thm.~\ref{thm:conv}(2): universal goodness of $\AGP$ \\
+\texttt{ago\_mul\_left} & \texttt{\#L1282} & Thm.~\ref{thm:conv}(2): complex homogeneity of $\AGO$ \\
+\texttt{agp\_and\_ago\_symm} & \texttt{\#L1310} & Thm.~\ref{thm:conv}(2): symmetry of $\AGP$ and $\AGO$ \\
+\texttt{ago\_modulus\_dominance} & \texttt{\#L1775} & Thm.~\ref{thm:dom}: monotone-cone modulus dominance \\
+\texttt{good\_limit\_eq\_ago\_iff} & \texttt{\#L2003} & Thm.~\ref{thm:dom}(1): sign-history injectivity at $\AGO$ \\
+\texttt{agp\_eq\_ago\_iff\_forall\_step} & \texttt{\#L2018} & Thm.~\ref{thm:dom}(2): all-step criterion $b_n^{\mathrm{O}} \in H_+$ \\
+\texttt{firstCrossing\_nonempty} & \texttt{\#L2198} & Thm.~\ref{thm:phase}(1): finite crossing via Cayley map \\
+\texttt{phase\_extrema\_at\_one\_and\_firstCrossing\_succ} & \texttt{\#L2605} & Thm.~\ref{thm:phase}(2)--(4): extrema and span $< \pi / 2$ \\
+\texttt{mathoverflow\_386363} & \texttt{\#L2953} & Thm.~\ref{thm:main}: exact two-index characterization \\
+\texttt{agp\_eq\_ago\_iff\_two\_step} & \texttt{\#L3000} & Thm.~\ref{thm:main}(1): two-step criterion ($m = 1$) \\
+\texttt{agp\_eq\_ago\_of\_both\_inPrincipalHalfPlane} & \texttt{\#L3051} & Thm.~\ref{thm:main}(2): strict $H_+ \times H_+$ inclusion \\
+\texttt{exists\_open\_stratum\_every\_step} & \texttt{\#L3472} & Thm.~\ref{thm:strata}: nonempty open depth-$K$ strata \\
+\texttt{circle\_orbit\_measure\_eq} & \texttt{\#L3937} & Thm.~\ref{thm:orbit}: circle-orbit measure $\pi - \Delta$ \\
+\texttt{circle\_orbit\_measure\_sharp\_bounds} & \texttt{\#L4089} & Thm.~\ref{thm:orbit}: sharpness of $\pi / 2$ and $\pi$ \\
+\texttt{slice\_one\_of\_re\_ge\_neg\_one} & \texttt{\#L4206} & Thm.~\ref{thm:slice}(1): half-plane $\ReP\, b \ge -1$ in $\SSone$ \\
+\texttt{slice\_one\_closed\_unit\_disk\_sharp} & \texttt{\#L4261} & Thm.~\ref{thm:slice}(1): sharp punctured unit disk \\
+\texttt{slice\_one\_hyperbola\_iff} & \texttt{\#L4440} & Thm.~\ref{thm:slice}(2): hyperbola on $[-3, -1)$ \\
+\texttt{slice\_one\_corner\_and\_departure} & \texttt{\#L4683} & Thm.~\ref{thm:slice}(3): $-3 \pm 4 i$ and $-4 + 6 i$ \\
+\texttt{slice\_one\_no\_sector} & \texttt{\#L4770} & Thm.~\ref{thm:slice}(4): no sector around $\R_{<0}$ \\
+\texttt{wane\_examples} & \texttt{\#L4988} & Thm.~\ref{thm:slice}(5): three examples from~\cite{Wan21b} \\
+\texttt{fungrim\_agp\_eq\_ago\_iff} & \texttt{\#L5060} & Thm.~\ref{thm:fungrim}: Fungrim entry \texttt{a2b0f9} rule \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{Wan21b}
+\raggedright
+
+\bibitem[BB87]{BB87}
+J.~M. Borwein and P.~B. Borwein, \emph{Pi and the AGM: A Study in Analytic Number Theory
+and Computational Complexity}, Canadian Mathematical Society Series of Monographs and
+Advanced Texts, John Wiley \& Sons, Inc., New York, 1987.
+
+\bibitem[BZ10]{BZ10}
+R.~P. Brent and P.~Zimmermann, \emph{Modern Computer Arithmetic}, Cambridge Monographs on
+Applied and Computational Mathematics, vol.~18, Cambridge University Press, Cambridge, 2010,
+doi:\texttt{10.1017/CBO9780511921698}.
+
+\bibitem[Cox84]{Cox84}
+D.~A. Cox, \emph{The arithmetic-geometric mean of Gauss}, Enseign. Math.~(2) \textbf{30}
+(1984), no.~3--4, 275--330; reprinted in \emph{Pi: The Next Generation}, Springer, Cham,
+2016, pp.~21--78, doi:\texttt{10.1007/978-3-319-32377-0\_3}.
+
+\bibitem[CT13]{CT13}
+J.~E. Cremona and T.~Thongjunthug, \emph{The complex AGM, periods of elliptic curves over
+$\C$ and complex elliptic logarithms}, J.~Number Theory \textbf{133} (2013), no.~8,
+2813--2841, doi:\texttt{10.1016/j.jnt.2013.02.002}, arXiv:\texttt{1011.0914}.
+
+\bibitem[Joh19]{Joh19}
+F.~Johansson, \emph{Numerical evaluation of elliptic functions, elliptic integrals and
+modular forms}, in \emph{Elliptic Integrals, Elliptic Functions and Modular Forms in Quantum
+Field Theory}, Texts and Monographs in Symbolic Computation, Springer, Cham, 2019,
+pp.~269--293, doi:\texttt{10.1007/978-3-030-04480-0\_12}; see also \emph{Fungrim: The
+Mathematical Functions Grimoire}, entries \texttt{a2b0f9}
+(\url{https://fungrim.org/entry/a2b0f9/}) and \texttt{d6d836}
+(\url{https://fungrim.org/entry/d6d836/}).
+
+\bibitem[Wan21a]{Wan21a}
+Wane, \emph{When exactly is the principal AGM equal to the optimal AGM?}, Math Stack
+Exchange question 4057289, asked March~11, 2021 (edited April~20, 2021); available at
+\url{https://math.stackexchange.com/questions/4057289}.
+
+\bibitem[Wan21b]{Wan21b}
+Wane, \emph{When exactly is the principal AGM equal to the optimal AGM?}, MathOverflow
+question 386363, asked March~13, 2021 (edited April~20, 2021); available at
+\url{https://mathoverflow.net/questions/386363}.
+
+\end{thebibliography}
+
+\end{document}

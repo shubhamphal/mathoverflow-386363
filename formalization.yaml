@@ -1,0 +1,232 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "The Exact Equality Locus of the Principal and Optimal Complex Arithmetic-Geometric Means (MathOverflow 386363)"
+  description: >-
+    Complete, self-contained Lean 4 resolution of MathOverflow question 386363
+    (posed by Wane on March 13, 2021; also posted as Math Stack Exchange
+    question 4057289 on March 11, 2021), together with the companion AMS LaTeX
+    paper in paper/mathoverflow_386363.tex. Over only two Mathlib imports
+    (Mathlib.Analysis.SpecialFunctions.Pow.Complex and
+    Mathlib.MeasureTheory.Measure.Lebesgue.Basic) and without elliptic modular
+    functions or theta-function uniformization, proves universal goodness and
+    nonzero convergence of both the optimal AGM iteration AGO and the principal
+    AGM iteration AGP across the entire nondegenerate complex domain
+    D = {(a, b) in C^2 : a != 0, b != 0, a != b, a != -b}, establishes Cox's
+    strict modulus dominance and sign-history injectivity via a
+    three-dimensional positively homogeneous monotone cone operator, proves
+    universal finiteness of the first-crossing index
+    m(a, b) = inf {k >= 1 : |a_k^O| <= |b_k^O|} for nonreal b_1^O / a_1^O via
+    Cayley-transform slope doubling and global phase extremality at the two
+    indices 1 and m(a, b) + 1 with span strictly less than pi / 2, and deduces
+    the exact characterization AGP(a, b) = AGO(a, b) iff b_1^O in H_+ and
+    b_{m(a, b) + 1}^O in H_+. Also establishes nonempty open failure strata of
+    every crossing depth K >= 0 (even with AGO(a, b) in H_+), the exact
+    circle-orbit Lebesgue measure pi - |beta_1 - beta_{m + 1}| in (pi / 2, pi]
+    with sharp endpoints, the geometry of the normalized slice S_1 (including
+    {Re b >= -1}, the sharp closed unit disk, the exact hyperbola
+    y^2 = (x + 1)(3 x + 1) on [-3, -1), the corner -3 +/- 4 i, strict m = 2
+    departure at -4 + 6 i, and omission of every sector around R_{<0}), all
+    three concrete examples from MathOverflow question 386363, and the parallel
+    two-index characterization for Fungrim entry a2b0f9's tie-breaking rule.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.CV", "math.CA"]
+  msc2020: ["30D05", "33E05", "40A05", "30C15"]
+
+sources:
+  - title: "The Exact Equality Locus of the Principal and Optimal Complex Arithmetic-Geometric Means"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_386363.tex"
+    relationship: "other"
+    note: "Original complete resolution of MathOverflow question 386363 characterizing the exact locus {(a, b) in D : AGP(a, b) = AGO(a, b)} via the finite first-crossing index m(a, b), together with elementary proofs of universal AGP goodness, monotone-cone modulus dominance, unbounded-depth open stratification, exact circle-orbit Lebesgue measure, normalized slice geometry, and Fungrim entry a2b0f9 equivalence; formalized in Mathoverflow386363.lean with AMS paper paper/mathoverflow_386363.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "When exactly is the principal AGM equal to the optimal AGM?"
+    authors:
+      - "Wane"
+    type: "website"
+    location: "https://mathoverflow.net/questions/386363"
+    relationship: "background"
+    note: "Source MathOverflow question 386363 (asked March 13, 2021, edited April 20, 2021; companion Math Stack Exchange question 4057289 asked March 11, 2021, edited April 20, 2021), asking for the exact subset of nondegenerate pairs (a, b) in C^2 on which the principal complex AGM equals the optimal complex AGM."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof over two Mathlib imports of all twenty-three
+    exported theorems in namespace Mathoverflow386363: good_agm_converges,
+    ago_isGood_and_converges, agp_isGood_and_converges, ago_mul_left,
+    agp_and_ago_symm, ago_modulus_dominance, good_limit_eq_ago_iff,
+    agp_eq_ago_iff_forall_step, firstCrossing_nonempty,
+    phase_extrema_at_one_and_firstCrossing_succ, mathoverflow_386363,
+    agp_eq_ago_iff_two_step, agp_eq_ago_of_both_inPrincipalHalfPlane,
+    exists_open_stratum_every_step, circle_orbit_measure_eq,
+    circle_orbit_measure_sharp_bounds, slice_one_of_re_ge_neg_one,
+    slice_one_closed_unit_disk_sharp, slice_one_hyperbola_iff,
+    slice_one_corner_and_departure, slice_one_no_sector, wane_examples, and
+    fungrim_agp_eq_ago_iff.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 90 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 386363 (Wane, March 2021); formalized directly over two Mathlib imports without sorry, decide, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents derived the elementary monotone-cone dominance proof, superlinear Lyapunov goodness proof for AGP, Cayley-transform finite first-crossing and two-index phase-extrema characterization, unbounded-depth open stratification, circle-orbit measure formula, normalized slice geometry, and Fungrim entry a2b0f9 theorem, wrote Mathoverflow386363.lean, and prepared paper/mathoverflow_386363.tex."
+
+fidelity:
+  divergences: >-
+    None. IsValidPair a b formalizes verbatim the nondegenerate domain a != 0,
+    b != 0, a != b, a != -b; principalSqrt z = z ^ ((1 : C) / 2) selects the
+    standard principal square root in H_+ = {Re z > 0 or (Re z = 0 and
+    Im z > 0)}; IsRightChoice and optimalSqrt formalize verbatim Cox's right
+    choice |a - b| < |a + b| or (|a - b| = |a + b| and Im(b / a) > 0) as stated
+    in MathOverflow question 386363; agp and ago are certified as unique
+    nonzero common limits of both components on D; and fungrim_agp_eq_ago_iff
+    additionally treats verbatim the alternative tie-breaking convention of
+    Fungrim entry a2b0f9 cited in the question comments.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all twenty-three exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity audit against MathOverflow question 386363 and Fungrim entry a2b0f9, independent numerical and exact rational verification of the two-index characterization, normalized slice hyperbola, corner and m = 2 departure witnesses, concrete examples, and Fungrim tie-breaking equivalence, and programmatic declaration-level alignment check against paper/mathoverflow_386363.tex."
+
+alignment:
+  namespace: "Mathoverflow386363"
+  statements:
+    - source: "Theorem 1.2(1) (paper/mathoverflow_386363.tex); nondegeneracy preservation and nonzero convergence of good AGM sequences"
+      lean: "Mathoverflow386363.good_agm_converges"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves every good AGM sequence starting in D remains in D and converges to a nonzero common limit."
+    - source: "Theorem 1.2(2) (paper/mathoverflow_386363.tex); goodness and nonzero convergence of the optimal AGM"
+      lean: "Mathoverflow386363.ago_isGood_and_converges"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves agoSeq a b is good and converges to ago a b != 0 for every (a, b) in D."
+    - source: "Theorem 1.2(2) (paper/mathoverflow_386363.tex); universal goodness and nonzero convergence of the principal AGM"
+      lean: "Mathoverflow386363.agp_isGood_and_converges"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves agpSeq a b is universally good and converges to agp a b != 0 on all of D, including orbits with Re a_n < 0."
+    - source: "Theorem 1.2(2) (paper/mathoverflow_386363.tex); full complex homogeneity of the optimal AGM"
+      lean: "Mathoverflow386363.ago_mul_left"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves ago (c * a) (c * b) = c * ago a b for all nonzero c and (a, b) in D."
+    - source: "Theorem 1.2(2) (paper/mathoverflow_386363.tex); symmetry of AGP and AGO"
+      lean: "Mathoverflow386363.agp_and_ago_symm"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves agp a b = agp b a and ago a b = ago b a for all a, b in C."
+    - source: "Theorem 1.3 (paper/mathoverflow_386363.tex); strict modulus dominance of the optimal AGM"
+      lean: "Mathoverflow386363.ago_modulus_dominance"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Establishes |L| <= |ago a b| for every good AGM limit L via a monotone 1-homogeneous cone operator, with strict separation when seq != agoSeq."
+    - source: "Theorem 1.3(1) (paper/mathoverflow_386363.tex); sign-history injectivity at AGO"
+      lean: "Mathoverflow386363.good_limit_eq_ago_iff"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves a good AGM sequence converges to ago a b iff it agrees with agoSeq a b at every step."
+    - source: "Theorem 1.3(2) (paper/mathoverflow_386363.tex); all-step half-plane criterion"
+      lean: "Mathoverflow386363.agp_eq_ago_iff_forall_step"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves agp a b = ago a b iff (agoSeq a b n).2 lies in H_+ for all n >= 1."
+    - source: "Theorem 1.4(1) (paper/mathoverflow_386363.tex); universal finite first-crossing theorem"
+      lean: "Mathoverflow386363.firstCrossing_nonempty"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves {k >= 1 : |a_k^O| <= |b_k^O|} is nonempty whenever Im(b_1^O / a_1^O) != 0 via Cayley-transform slope doubling."
+    - source: "Theorem 1.4(2)-(4) (paper/mathoverflow_386363.tex); two-index global phase extrema and span bound"
+      lean: "Mathoverflow386363.phase_extrema_at_one_and_firstCrossing_succ"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves cumulative geometric-mean phases attain both global extrema at 1 and m + 1 with |beta_1 - beta_{m + 1}| < pi / 2."
+    - source: "Theorem 1.5 (paper/mathoverflow_386363.tex); main two-index characterization resolving MathOverflow question 386363"
+      lean: "Mathoverflow386363.mathoverflow_386363"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves agp a b = ago a b iff b_1^O in H_+ and b_{firstCrossing a b + 1}^O in H_+ for every (a, b) in D."
+    - source: "Theorem 1.5(1) (paper/mathoverflow_386363.tex); algebraic two-step radical criterion"
+      lean: "Mathoverflow386363.agp_eq_ago_iff_two_step"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves firstCrossing a b = 1 and agp a b = ago a b iff b_1^O, b_2^O in H_+ whenever |a + b| <= 2 sqrt(|a| |b|)."
+    - source: "Theorem 1.5(2) (paper/mathoverflow_386363.tex); strict containment of H_+ x H_+"
+      lean: "Mathoverflow386363.agp_eq_ago_of_both_inPrincipalHalfPlane"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves agp a b = ago a b whenever a, b in H_+ in D, with strictness witness (i, -2 i)."
+    - source: "Theorem 1.6 (paper/mathoverflow_386363.tex); unbounded-depth open stratification"
+      lean: "Mathoverflow386363.exists_open_stratum_every_step"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Constructs for every K >= 0 a nonempty open set U in D with b_1^O, ..., b_K^O in H_+ and ago in H_+ yet b_{K + 1}^O not in H_+."
+    - source: "Theorem 1.7 (paper/mathoverflow_386363.tex); exact circle-orbit Lebesgue measure"
+      lean: "Mathoverflow386363.circle_orbit_measure_eq"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves the angular equality set in (-pi, pi] has Lebesgue measure pi - |beta_1 - beta_{m + 1}| in (pi / 2, pi]."
+    - source: "Theorem 1.7 (paper/mathoverflow_386363.tex); sharpness of both circle-orbit measure bounds"
+      lean: "Mathoverflow386363.circle_orbit_measure_sharp_bounds"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves maximum pi is attained at (1, 2) and infimum pi / 2 is sharp across D."
+    - source: "Theorem 1.8(1) (paper/mathoverflow_386363.tex); closed half-plane Re b >= -1 in S_1"
+      lean: "Mathoverflow386363.slice_one_of_re_ge_neg_one"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves agp 1 b = ago 1 b for every b not in {0, 1, -1} with Re b >= -1."
+    - source: "Theorem 1.8(1) (paper/mathoverflow_386363.tex); sharp punctured closed unit disk in S_1"
+      lean: "Mathoverflow386363.slice_one_closed_unit_disk_sharp"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves agp 1 b = ago 1 b for |b| <= 1 outside {0, 1, -1} and agp 1 (-r) != ago 1 (-r) for every real r > 1."
+    - source: "Theorem 1.8(2) (paper/mathoverflow_386363.tex); exact hyperbolic boundary on -3 <= Re b < -1"
+      lean: "Mathoverflow386363.slice_one_hyperbola_iff"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Characterizes x + i y in S_1 for x in [-3, -1) by y^2 > (x + 1)(3 x + 1) or (y > 0 and y^2 = (x + 1)(3 x + 1))."
+    - source: "Theorem 1.8(3) (paper/mathoverflow_386363.tex); Pythagorean corner -3 +/- 4 i and m = 2 departure at -4 + 6 i"
+      lean: "Mathoverflow386363.slice_one_corner_and_departure"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves -3 + 4 i in S_1, -3 - 4 i not in S_1, and -4 + 6 i not in S_1 with b_1^O, b_2^O in H_+, m = 2, and b_3^O not in H_+."
+    - source: "Theorem 1.8(4) (paper/mathoverflow_386363.tex); omission of every sector around R_{<0}"
+      lean: "Mathoverflow386363.slice_one_no_sector"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves for every M > 0 there exists X_0 < -3 such that agp 1 (x + i y) != ago 1 (x + i y) whenever x <= X_0 and |y| <= M (-x)."
+    - source: "Theorem 1.8(5) (paper/mathoverflow_386363.tex); concrete examples from MathOverflow question 386363"
+      lean: "Mathoverflow386363.wane_examples"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Verifies all three numerical pairs and the complex-homogeneity identity a * agp 1 (b / a) = ago a b != agp a b from Wane's post."
+    - source: "Theorem 1.9 (paper/mathoverflow_386363.tex); Fungrim entry a2b0f9 tie-breaking characterization"
+      lean: "Mathoverflow386363.fungrim_agp_eq_ago_iff"
+      module: "Mathoverflow386363"
+      status: "proved"
+      note: "Proves nonzero convergence, agreement with ago off R_{<0} ratios, and the exact two-index equality criterion for Fungrim entry a2b0f9."

@@ -1,0 +1,35 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow386363.good_agm_converges",
+    "Mathoverflow386363.ago_isGood_and_converges",
+    "Mathoverflow386363.agp_isGood_and_converges",
+    "Mathoverflow386363.ago_mul_left",
+    "Mathoverflow386363.agp_and_ago_symm",
+    "Mathoverflow386363.ago_modulus_dominance",
+    "Mathoverflow386363.good_limit_eq_ago_iff",
+    "Mathoverflow386363.agp_eq_ago_iff_forall_step",
+    "Mathoverflow386363.firstCrossing_nonempty",
+    "Mathoverflow386363.phase_extrema_at_one_and_firstCrossing_succ",
+    "Mathoverflow386363.mathoverflow_386363",
+    "Mathoverflow386363.agp_eq_ago_iff_two_step",
+    "Mathoverflow386363.agp_eq_ago_of_both_inPrincipalHalfPlane",
+    "Mathoverflow386363.exists_open_stratum_every_step",
+    "Mathoverflow386363.circle_orbit_measure_eq",
+    "Mathoverflow386363.circle_orbit_measure_sharp_bounds",
+    "Mathoverflow386363.slice_one_of_re_ge_neg_one",
+    "Mathoverflow386363.slice_one_closed_unit_disk_sharp",
+    "Mathoverflow386363.slice_one_hyperbola_iff",
+    "Mathoverflow386363.slice_one_corner_and_departure",
+    "Mathoverflow386363.slice_one_no_sector",
+    "Mathoverflow386363.wane_examples",
+    "Mathoverflow386363.fungrim_agp_eq_ago_iff"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
